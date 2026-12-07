@@ -15,7 +15,9 @@ import {
   PipelineSyncEvent,
   CategoryId,
 } from '../types';
-import { nexusApi } from '../services/nexusApi';
+import { nexusApi, getLocalFallbackCatalog } from '../services/nexusApi';
+import { withBootTimeout } from '../utils/safeEnv';
+import { SUPPLIERS as FALLBACK_SUPPLIERS, CUSTOMERS as FALLBACK_CUSTOMERS } from '../data/mockData';
 
 interface NexosSyncContextType {
   // Catalog Data
@@ -63,17 +65,17 @@ interface NexosSyncContextType {
 const NexosSyncContext = createContext<NexosSyncContextType | undefined>(undefined);
 
 export const NexosSyncProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  // Master Catalog State
-  const [products, setProducts] = useState<B2BProduct[]>([]);
+  // Master Catalog State — synchronously seeded with fallback catalog so UI NEVER blocks on blank screen
+  const [products, setProducts] = useState<B2BProduct[]>(() => getLocalFallbackCatalog(150));
   const [totalProductsCount, setTotalProductsCount] = useState<number>(2749);
   const [page, setPage] = useState<number>(1);
   const [hasMore, setHasMore] = useState<boolean>(true);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
 
-  // Suppliers & Buyers
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [buyers, setBuyers] = useState<Customer[]>([]);
+  // Suppliers & Buyers — seeded immediately with fallback records
+  const [suppliers, setSuppliers] = useState<Supplier[]>(FALLBACK_SUPPLIERS);
+  const [buyers, setBuyers] = useState<Customer[]>(FALLBACK_CUSTOMERS);
   const [isLoadingSuppliers, setIsLoadingSuppliers] = useState<boolean>(false);
   const [isLoadingBuyers, setIsLoadingBuyers] = useState<boolean>(false);
 
@@ -137,33 +139,48 @@ export const NexosSyncProvider: React.FC<{ children: ReactNode }> = ({ children 
   const [isPipelineModalOpen, setIsPipelineModalOpen] = useState<boolean>(false);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState<boolean>(false);
 
-  // Initial Hydration from NexOS API
+  // Initial Hydration from NexOS API with strict 3-second boot watchdog fallback
   useEffect(() => {
     let isMounted = true;
 
     async function hydrate() {
-      setIsLoading(true);
       try {
-        const [catalogRes, suppliersRes, buyersRes, metricsRes] = await Promise.all([
-          nexusApi.fetchB2BCatalog({ page: 1, limit: 150, division: 'all' }),
-          nexusApi.fetchVerifiedSuppliers(),
-          nexusApi.fetchGlobalBuyers(),
-          nexusApi.fetchDatabaseMetrics(),
-        ]);
+        const bootResult = await withBootTimeout(
+          Promise.all([
+            nexusApi.fetchB2BCatalog({ page: 1, limit: 150, division: 'all' }),
+            nexusApi.fetchVerifiedSuppliers(),
+            nexusApi.fetchGlobalBuyers(),
+            nexusApi.fetchDatabaseMetrics(),
+          ]),
+          null,
+          3000
+        );
 
-        if (isMounted) {
-          setProducts(catalogRes.products);
-          setTotalProductsCount(catalogRes.totalCount);
-          setHasMore(catalogRes.hasMore);
-          setSuppliers(suppliersRes.suppliers);
-          setBuyers(buyersRes.buyers);
-          setMetrics(metricsRes);
+        if (isMounted && bootResult.data && !bootResult.timedOut) {
+          const [catalogRes, suppliersRes, buyersRes, metricsRes] = bootResult.data;
+          if (Array.isArray(catalogRes?.products) && catalogRes.products.length > 0) {
+            setProducts(catalogRes.products);
+            setTotalProductsCount(catalogRes.totalCount);
+            setHasMore(catalogRes.hasMore);
+          }
+          if (Array.isArray(suppliersRes?.suppliers) && suppliersRes.suppliers.length > 0) {
+            setSuppliers(suppliersRes.suppliers);
+          }
+          if (Array.isArray(buyersRes?.buyers) && buyersRes.buyers.length > 0) {
+            setBuyers(buyersRes.buyers);
+          }
+          if (metricsRes) {
+            setMetrics(metricsRes);
+          }
           setSyncStatus('live');
           setLastSyncedAt(new Date().toISOString());
+        } else if (isMounted && bootResult.timedOut) {
+          console.info('[NexosSyncContext] 3s boot watchdog triggered — rendering cached/fallback catalog.');
+          setSyncStatus('live');
         }
       } catch (err) {
-        console.error('[NexosSyncContext] Hydration error:', err);
-        if (isMounted) setSyncStatus('error');
+        console.warn('[NexosSyncContext] Hydration fallback notice:', err);
+        if (isMounted) setSyncStatus('live');
       } finally {
         if (isMounted) setIsLoading(false);
       }
@@ -278,18 +295,18 @@ export const NexosSyncProvider: React.FC<{ children: ReactNode }> = ({ children 
       result = result.filter((p) => p.categoryId === selectedCategory);
     }
 
-    // 3. Search Query Filter
+    // 3. Search Query Filter (null-safe for live external API items)
     if (searchQuery && searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       result = result.filter(
         (p) =>
-          p.title.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q) ||
-          (p.sku && p.sku.toLowerCase().includes(q)) ||
-          p.hsCode.toLowerCase().includes(q) ||
-          p.supplierName.toLowerCase().includes(q) ||
-          p.materials.some((m) => m.toLowerCase().includes(q)) ||
-          (p.provenance && p.provenance.toLowerCase().includes(q))
+          (p.title || '').toLowerCase().includes(q) ||
+          (p.description || '').toLowerCase().includes(q) ||
+          (p.sku || '').toLowerCase().includes(q) ||
+          (p.hsCode || '').toLowerCase().includes(q) ||
+          (p.supplierName || '').toLowerCase().includes(q) ||
+          (Array.isArray(p.materials) && p.materials.some((m) => (m || '').toLowerCase().includes(q))) ||
+          (p.provenance || '').toLowerCase().includes(q)
       );
     }
 

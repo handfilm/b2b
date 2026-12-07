@@ -1,0 +1,28 @@
+# Cloudflare Workers deployment blueprint for HANDS & HEAD × RAWx B2B Architecture
+# Modules:
+#   - workers/panel-security-bridge.ts (Zero-Trust Dual-Panel HMAC Bridge)
+#   - workers/b2b-feed-router.ts       (24h Cron Auto-Rotation + R2/D1 Feed)
+#   - workers/agent-swarm-webhook.ts   (Gemini 2.5 Flash Gatekeeper + D1 Matcher)
+#   - workers/catalog-endpoint.ts      (M2M GEO /catalog.json Endpoint)
+
+name = "handsandhead-b2b-feed-router"
+main = "workers/b2b-feed-router.ts"
+compatibility_date = "2026-01-01"
+
+[triggers]
+crons = ["0 */24 * * *"]
+
+[[d1_databases]]
+binding = "B2B_D1"
+database_name = "handsandhead_b2b_d1"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "MEDIA_R2"
+bucket_name = "b2b"
+
+[vars]
+PROD_ADMIN_ORIGIN = "https://admin.handsandhead.com"
+SANDBOX_ADMIN_ORIGIN = "https://handsandhead.ai.studio"
+ROTATION_INTERVAL_HOURS = "24"
+HH_BRIDGE_KEY_VERSION = "v1"

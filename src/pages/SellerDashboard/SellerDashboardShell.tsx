@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { ProductUploadForm } from './ProductUploadForm';
 import { AuthUser, B2BProduct } from '../../types';
+import { DualPanelSyncPill } from '../../components/DualPanelSyncPill';
 
 interface SellerDashboardShellProps {
   authUser: AuthUser | null;
@@ -39,6 +40,7 @@ export const SellerDashboardShell: React.FC<SellerDashboardShellProps> = ({
   theme = 'dark',
 }) => {
   const [activeTab, setActiveTab] = useState<string>(initialTab);
+  const [bidNotice, setBidNotice] = useState<string | null>(null);
 
   const navItems = [
     { id: 'upload', label: 'Publish New Lot', icon: Upload, badge: 'New' },
@@ -71,7 +73,8 @@ export const SellerDashboardShell: React.FC<SellerDashboardShellProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center space-x-2.5">
+          <div className="flex items-center space-x-2.5 flex-wrap justify-end">
+            <DualPanelSyncPill compact />
             {onNavigateToBuyer && (
               <button
                 onClick={onNavigateToBuyer}
@@ -223,8 +226,15 @@ export const SellerDashboardShell: React.FC<SellerDashboardShellProps> = ({
                 <div className="p-4 rounded-xl border border-white/10 bg-[#161616] flex items-center space-x-4">
                   <img
                     src="https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800&auto=format&fit=crop&q=80"
-                    alt="Product"
+                    alt="260 GSM Combed Compact Cotton Heavyweight Oversized Tee"
                     referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = '1';
+                        img.src = '/4. rmg.handsandhead.com (RMG Knits & Wovens).jpg';
+                      }
+                    }}
                     className="w-16 h-16 rounded-lg object-cover aspect-square bg-black"
                   />
                   <div className="flex-1 min-w-0">
@@ -232,7 +242,7 @@ export const SellerDashboardShell: React.FC<SellerDashboardShellProps> = ({
                       100% Combed Compact Cotton Heavyweight Oversized Tee 260 GSM
                     </div>
                     <div className="text-[11px] text-slate-400 font-mono mt-0.5">
-                      SKU: GDRV-PLM-260T • MOQ: 100 pcs
+                      SKU: GDRV-PLM-260T • MOQ: 120 pcs/style
                     </div>
                     <div className="text-xs font-bold text-[#10b981] font-mono mt-1">
                       $2.85 - $1.99 FOB Chattogram
@@ -243,8 +253,15 @@ export const SellerDashboardShell: React.FC<SellerDashboardShellProps> = ({
                 <div className="p-4 rounded-xl border border-white/10 bg-[#161616] flex items-center space-x-4">
                   <img
                     src="https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=800&auto=format&fit=crop&q=80"
-                    alt="Product"
+                    alt="380 GSM French Terry Vintage Wash Zip Hoodie"
                     referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = '1';
+                        img.src = '/3. shop.handsandhead.com (D2C & Rapid Wholesale).jpg';
+                      }
+                    }}
                     className="w-16 h-16 rounded-lg object-cover aspect-square bg-black"
                   />
                   <div className="flex-1 min-w-0">
@@ -294,12 +311,22 @@ export const SellerDashboardShell: React.FC<SellerDashboardShellProps> = ({
                     </div>
                   </div>
                   <button
-                    onClick={() => alert('Quotation submission module ready.')}
+                    type="button"
+                    onClick={() =>
+                      setBidNotice(
+                        'FOB quotation queued under 100% Liquidity Protection (Paid Sampling & Cleared Advances Only).'
+                      )
+                    }
                     className="px-4 py-2 rounded-xl bg-[#10b981] hover:bg-[#22c55e] text-slate-950 font-black text-xs transition-colors cursor-pointer shrink-0"
                   >
                     Submit Mill FOB Bid
                   </button>
                 </div>
+                {bidNotice && (
+                  <div className="px-4 py-2.5 rounded-none border border-[#10b981]/50 bg-[#10b981]/10 text-[#10b981] text-xs font-mono">
+                    {bidNotice}
+                  </div>
+                )}
               </div>
             </div>
           )}

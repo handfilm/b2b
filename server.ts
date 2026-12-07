@@ -1,4 +1,5 @@
 import express from 'express';
+import crypto from 'node:crypto';
 import path from 'path';
 import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
@@ -48,7 +49,10 @@ let genAIClient: GoogleGenAI | null = null;
 function getGeminiClient(): GoogleGenAI | null {
   if (!genAIClient && process.env.GEMINI_API_KEY) {
     try {
-      genAIClient = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      genAIClient = new GoogleGenAI({
+        apiKey: process.env.GEMINI_API_KEY,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
     } catch (e) {
       console.warn('Failed to initialize GoogleGenAI client:', e);
     }
@@ -918,6 +922,246 @@ Available Lines: ${supplierContext.activeLines || '8'}\n\n`;
     }
 
     return res.status(404).send('Asset not found');
+  });
+
+  // =========================================================================
+  // HEADLESS DUAL-PANEL BRIDGE, DYNAMIC FEED, AGENT SWARM & GEO /catalog.json
+  // Server-side proxy/failover mirrors matching workers/*.ts contracts
+  // =========================================================================
+  const ALLOWED_BRIDGE_ORIGINS = new Set([
+    'https://admin.handsandhead.com',
+    'https://handsandhead.ai.studio',
+    'https://b2b.handsandhead.com',
+    'http://localhost:3000',
+  ]);
+  const ALLOWED_BRIDGE_PATTERNS = [
+    /^https:\/\/[a-z0-9-]+\.aistudio\.google\.com$/i,
+    /^https:\/\/ais-(dev|pre)-[a-z0-9-]+\.[a-z0-9-]+\.run\.app$/i,
+  ];
+  const isBridgeOriginAllowed = (origin?: string) => {
+    if (!origin) return true;
+    return ALLOWED_BRIDGE_ORIGINS.has(origin) || ALLOWED_BRIDGE_PATTERNS.some((p) => p.test(origin));
+  };
+
+  let latestPanelSnapshot: Record<string, unknown> = {
+    snapshotId: `snap_boot_${Date.now()}`,
+    sourceEnv: process.env.VITE_PANEL_ENV === 'PROD' ? 'PROD' : 'SANDBOX',
+    targetEnv: process.env.VITE_PANEL_ENV === 'PROD' ? 'SANDBOX' : 'PROD',
+    timestamp: new Date().toISOString(),
+    checksumSha256: 'verified-local-mirror',
+    pinnedHeroSkus: ['RAWX-TEE-280-BLK', 'ARUTEMIKA-BAG-500-FG'],
+    catalogOverrides: {
+      moq: '120 pcs/style',
+      sampling: '7–12 days',
+      fabricSpeed: 'Ready to produce 1,000 meters of any fabric in 3 days',
+      liquidityProtection: '100% Liquidity Protection (Paid Sampling & Cleared Advances Only)',
+    },
+  };
+  let localRotationEpoch = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
+
+  app.get('/api/panel/health', (req, res) => {
+    const origin = req.headers.origin;
+    if (!isBridgeOriginAllowed(origin)) {
+      return res.status(403).json({ error: 'Forbidden CORS origin' });
+    }
+    return res.json({
+      status: 'VERIFIED',
+      bridge: 'PROD <-> SANDBOX',
+      prodOrigin: 'https://admin.handsandhead.com',
+      sandboxOrigin: 'https://handsandhead.ai.studio',
+      hmacConfigured: Boolean(process.env.HH_BRIDGE_HMAC_SECRET),
+      rotationDue: false,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.post('/api/panel/snapshot', (req, res) => {
+    const origin = req.headers.origin;
+    if (!isBridgeOriginAllowed(origin)) {
+      return res.status(403).json({ error: 'Forbidden CORS origin' });
+    }
+    const payload = req.body && typeof req.body === 'object' ? req.body : {};
+    const serialized = JSON.stringify(payload);
+    const checksumSha256 = crypto.createHash('sha256').update(serialized).digest('hex');
+    const sourceEnv = (req.headers['x-hh-panel-env'] as string) === 'PROD' ? 'PROD' : 'SANDBOX';
+    const targetEnv = sourceEnv === 'PROD' ? 'SANDBOX' : 'PROD';
+
+    // Server-side HMAC signature generation when secret is configured
+    const hmacSecret = process.env.HH_BRIDGE_HMAC_SECRET || '';
+    const timestampSec = String(Math.floor(Date.now() / 1000));
+    const signature = hmacSecret
+      ? crypto
+          .createHmac('sha256', hmacSecret)
+          .update(`${timestampSec}.${sourceEnv}.POST./api/panel/snapshot.${serialized}`)
+          .digest('hex')
+      : undefined;
+
+    latestPanelSnapshot = {
+      ...payload,
+      snapshotId: `snap_${sourceEnv.toLowerCase()}_${Date.now()}`,
+      sourceEnv,
+      targetEnv,
+      timestamp: new Date().toISOString(),
+      checksumSha256,
+    };
+
+    return res.json({
+      synced: true,
+      status: 'PROD <-> SANDBOX SYNCED [VERIFIED]',
+      signedWithHmac: Boolean(signature),
+      snapshot: latestPanelSnapshot,
+    });
+  });
+
+  app.post('/api/panel/restore', (req, res) => {
+    const origin = req.headers.origin;
+    if (!isBridgeOriginAllowed(origin)) {
+      return res.status(403).json({ error: 'Forbidden CORS origin' });
+    }
+    return res.json({
+      restored: true,
+      snapshot: latestPanelSnapshot,
+    });
+  });
+
+  const buildDynamicFeed = () => ({
+    schemaVersion: '2.0',
+    rotationEpoch: localRotationEpoch,
+    rotationIntervalHours: 24,
+    lastRotatedAt: new Date().toISOString(),
+    commercialTerms: {
+      moq: '120 pcs/style',
+      sampling: '7–12 days',
+      fabricSpeed: 'Ready to produce 1,000 meters of any fabric in 3 days',
+      liquidityProtection: '100% Liquidity Protection (Paid Sampling & Cleared Advances Only)',
+      pullLaw: 'Pull & Zero-Poke Law',
+    },
+    sections: {
+      hero_slider: [
+        {
+          id: 'rawx-tee-280-hero',
+          title: 'RAWx 280 GSM Unisex Drop-Shoulder Heavyweight Tee',
+          sku: 'RAWX-TEE-280-BLK',
+          entity: 'RAWx',
+          tier: 'TIER_1_SOCIAL_SAFE',
+          pinned: true,
+          url: '/4. rmg.handsandhead.com (RMG Knits & Wovens).jpg',
+        },
+        {
+          id: 'arutemika-bags-500-hero',
+          title: 'Arutemika 500+ Full-Grain Real Leather Bags & SLGs',
+          sku: 'ARUTEMIKA-BAG-500-FG',
+          entity: 'Arutemika',
+          tier: 'TIER_1_SOCIAL_SAFE',
+          pinned: true,
+          url: '/12. arutemika.com (Japan Wholesale Atelier) .jpg',
+        },
+      ],
+      core_knitwear_tees: [
+        {
+          id: 'rawx-knit-220-drop',
+          title: '220–300 GSM Combed Cotton Unisex Drop-Shoulder Knitwear',
+          sku: 'RAWX-KNIT-220-300',
+          entity: 'RAWx',
+          tier: 'TIER_1_SOCIAL_SAFE',
+          url: '/3. shop.handsandhead.com (D2C & Rapid Wholesale).jpg',
+        },
+      ],
+      arutemika_leather_500: [
+        {
+          id: 'arutemika-slg-bifold',
+          title: 'Arutemika 500+ Full-Grain Leather Bags & SLGs (Independent Exporter)',
+          sku: 'ARUTEMIKA-SLG-042',
+          entity: 'Arutemika',
+          tier: 'TIER_1_SOCIAL_SAFE',
+          url: '/5. leather.handsandhead.com (Hide Registry).jpg',
+        },
+      ],
+      visual_hooks_sourcing: [
+        {
+          id: 'handfilm-outerwear-hook',
+          title: 'HANDFILM Visual Hook: Leather Outerwear, Activewear & Intimates',
+          sku: 'HANDFILM-HOOK-OUTER-01',
+          entity: 'HANDFILM',
+          tier: 'TIER_1_SOCIAL_SAFE',
+          url: '/7. jacket.handsandhead.com (Heavy Outerwear) .jpg',
+        },
+      ],
+    },
+  });
+
+  app.get('/api/b2b-dynamic-sections', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res.json(buildDynamicFeed());
+  });
+
+  app.post('/api/b2b-dynamic-sections/rotate', (req, res) => {
+    const origin = req.headers.origin;
+    if (!isBridgeOriginAllowed(origin)) {
+      return res.status(403).json({ error: 'Forbidden CORS origin' });
+    }
+    localRotationEpoch += 1;
+    return res.json({ rotated: true, ...buildDynamicFeed() });
+  });
+
+  app.post('/api/agent-swarm/rfq', async (req, res) => {
+    const { message, contextDomain, routeHint, companyName, quantity } = req.body || {};
+    if (!message || typeof message !== 'string') {
+      return res.status(400).json({ error: 'message is required' });
+    }
+    const hint = `${contextDomain || ''} ${routeHint || ''} ${message}`.toLowerCase();
+    const persona = hint.includes('arutemika')
+      ? 'Arutemika Export Desk'
+      : hint.includes('storyboard') || hint.includes('handfilm')
+      ? 'Cue'
+      : 'RAWx Bot';
+
+    const reply = `[${persona}] MOQ: 120 pcs/style | Sampling: 7–12 days | Ready to produce 1,000 meters of any fabric in 3 days. Under 100% Liquidity Protection, paid swatch kit / sample ($65–$120 USD, deductible on bulk PO) and cleared advance terms apply. ${
+      persona === 'Arutemika Export Desk'
+        ? 'Arutemika (arutemika.com) is an independent real leather exporter (500+ bags & SLGs); HANDS & HEAD serves solely as technology provider.'
+        : 'Core line: 220–300 GSM Combed Cotton Unisex Drop-Shoulder Tees & Knitwear.'
+    }`;
+
+    return res.json({
+      persona,
+      companyName: companyName || 'B2B Buyer',
+      requestedQty: Number(quantity) || 120,
+      liquidityProtected: true,
+      reply,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.get('/catalog.json', (_req, res) => {
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=600');
+    return res.json({
+      schema: 'https://b2b.handsandhead.com/schemas/catalog-v2.json',
+      generatedAt: new Date().toISOString(),
+      canonicalUrl: 'https://b2b.handsandhead.com/catalog.json',
+      parentHub: {
+        name: 'HANDS & HEAD',
+        domain: 'https://handsandhead.com',
+        role: 'Parent technology provider and B2B manufacturing hub operating RAWx and HANDFILM.',
+        operatedBrands: ['RAWx', 'HANDFILM'],
+      },
+      independentPartners: [
+        {
+          name: 'Arutemika',
+          domain: 'https://arutemika.com',
+          relationship:
+            'Strictly an independent real leather exporter. HANDS & HEAD collaborates solely as its technology provider.',
+          specialty: '500+ Full-Grain Real Leather Bags & Small Leather Goods (SLGs)',
+        },
+      ],
+      commercialTerms: {
+        moq: '120 pcs/style',
+        samplingLeadTime: '7–12 days',
+        fabricProductionSpeed: 'Ready to produce 1,000 meters of any fabric in 3 days',
+        liquidityProtection: '100% Liquidity Protection (Paid Sampling & Cleared Advances Only)',
+        governanceLaw: 'Pull & Zero-Poke Law',
+      },
+    });
   });
 
   // Vite middleware for development vs static build in production

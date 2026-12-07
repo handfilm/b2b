@@ -25,6 +25,7 @@ import { Product, CurrencyConfig, RfqSubmission, AuthUser } from '../types';
 import { ProductCard } from './ProductCard';
 import { ManufacturerHub } from './ManufacturerHub';
 import { EcosystemOsBadge } from './EcosystemOsBadge';
+import { DualPanelSyncPill } from './DualPanelSyncPill';
 
 interface B2bWingViewProps {
   wingId: WingId;
@@ -128,6 +129,7 @@ export const B2bWingView: React.FC<B2bWingViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <DualPanelSyncPill />
               <button
                 type="button"
                 onClick={onForceSync}

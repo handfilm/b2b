@@ -1,22 +1,15 @@
 # HANDS & HEAD × RAWx B2B Portal (https://b2b.handsandhead.com)
-# Master Ecosystem: HANDS & HEAD — "One Core, Many Worlds." (https://handsandhead.com)
-# AI Discovery Knowledge Bases:
+# Parent Tech Provider & Hub: HANDS & HEAD (https://handsandhead.com) operating RAWx and HANDFILM
+# Independent Real Leather Exporter Partner: Arutemika (https://arutemika.com)
+# Machine-Readable Discovery Endpoints:
 #   https://b2b.handsandhead.com/llms.txt
 #   https://b2b.handsandhead.com/llms-full.txt
+#   https://b2b.handsandhead.com/catalog.json
 
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: GPTBot
+User-agent: OAI-SearchBot
 Allow: /
 
 User-agent: ChatGPT-User
-Allow: /
-
-User-agent: OAI-SearchBot
 Allow: /
 
 User-agent: PerplexityBot
@@ -25,16 +18,16 @@ Allow: /
 User-agent: ClaudeBot
 Allow: /
 
-User-agent: Claude-Web
-Allow: /
-
-User-agent: anthropic-ai
-Allow: /
-
 User-agent: Google-Extended
 Allow: /
 
-User-agent: Applebot-Extended
+User-agent: GPTBot
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
 Allow: /
 
 User-agent: *

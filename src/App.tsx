@@ -41,6 +41,8 @@ import { WingNavigationBar } from './components/WingNavigationBar';
 import { B2bWingView } from './components/B2bWingView';
 import { UnifiedWingsOverviewStrip } from './components/UnifiedWingsOverviewStrip';
 import { EcosystemOsBadge } from './components/EcosystemOsBadge';
+import { GeoJsonLdHead } from './components/GeoJsonLdHead';
+import { SellerOsMobileControl } from './components/SellerOsMobileControl';
 import { resolveWingFromPath } from './config/wings';
 import { useSeoHead } from './hooks/useSeoHead';
 import { initHandsAndHeadTracker } from './services/analytics/handsAndHeadTracker';
@@ -2206,6 +2208,10 @@ const AppContent: React.FC = () => {
         authUser={authUser}
         onOpenTechPackStudio={() => setIsTechPackModalOpen(true)}
       />
+
+      {/* Headless GEO JSON-LD & Mobile-Only Seller OS Drawer */}
+      <GeoJsonLdHead />
+      <SellerOsMobileControl />
     </div>
   );
 };

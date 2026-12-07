@@ -349,6 +349,13 @@ export const EcosystemGridSection: React.FC<EcosystemGridSectionProps> = ({
                   src={node.previewImage}
                   alt={node.name}
                   loading="lazy"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset.fallbackApplied) {
+                      img.dataset.fallbackApplied = '1';
+                      img.src = '/1. handsandhead.ai.studio (Master Portal).jpg';
+                    }
+                  }}
                   className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent px-2.5 py-2 flex items-center justify-between">

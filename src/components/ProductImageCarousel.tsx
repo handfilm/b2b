@@ -31,19 +31,74 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = ({
   fallbackImage,
 }) => {
   // Ensure we only have valid images
-  const validImages = images.filter((img) => Boolean(img && typeof img === 'string' && img.trim()));
+  const validImages = (Array.isArray(images) ? images : []).filter((img) =>
+    Boolean(img && typeof img === 'string' && img.trim())
+  );
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(0); // -1 for left, 1 for right
   const [imageErrorMap, setImageErrorMap] = useState<Record<number, boolean>>({});
 
+  // Touch tracking for mobile swipe — MUST be declared unconditionally before any early return
+  const touchStartX = useRef<number | null>(null);
+  const touchEndX = useRef<number | null>(null);
+  const touchStartY = useRef<number | null>(null);
+
+  const imageCount = validImages.length;
+
+  const goToNext = useCallback(
+    (e?: React.MouseEvent | React.TouchEvent) => {
+      if (e) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+      if (imageCount <= 1) return;
+      setDirection(1);
+      setCurrentIndex((prev) => (prev + 1) % imageCount);
+    },
+    [imageCount]
+  );
+
+  const goToPrev = useCallback(
+    (e?: React.MouseEvent | React.TouchEvent) => {
+      if (e) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+      if (imageCount <= 1) return;
+      setDirection(-1);
+      setCurrentIndex((prev) => (prev - 1 + imageCount) % imageCount);
+    },
+    [imageCount]
+  );
+
+  const goToIndex = useCallback(
+    (index: number, e?: React.MouseEvent | React.TouchEvent) => {
+      if (e) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+      if (imageCount === 0) return;
+      setDirection(index > currentIndex ? 1 : -1);
+      setCurrentIndex(index);
+    },
+    [currentIndex, imageCount]
+  );
+
   // Clean initials helper
-  const cleanTitle = title.replace(/^(Bulk Custom Batch|Rapid Turnaround Edition|Premium Export Spec|Eco-Wash Sustainable|Organic Certified Lot|High-Tensile Contract|Private Label Ready)\s*[•·-]\s*/i, '').trim();
+  const safeTitle = typeof title === 'string' ? title : 'HANDS & HEAD';
+  const cleanTitle = safeTitle
+    .replace(
+      /^(Bulk Custom Batch|Rapid Turnaround Edition|Premium Export Spec|Eco-Wash Sustainable|Organic Certified Lot|High-Tensile Contract|Private Label Ready)\s*[•·-]\s*/i,
+      ''
+    )
+    .trim();
   const words = cleanTitle.split(/\s+/).filter((w) => /^[a-zA-Z0-9]/.test(w));
-  const initials = (
-    words.length >= 2
-      ? ((words[0].replace(/[^a-zA-Z0-9]/g, '')[0] || '') + (words[1].replace(/[^a-zA-Z0-9]/g, '')[0] || ''))
+  const initials =
+    (words.length >= 2
+      ? (words[0].replace(/[^a-zA-Z0-9]/g, '')[0] || '') +
+        (words[1].replace(/[^a-zA-Z0-9]/g, '')[0] || '')
       : cleanTitle.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2)
-  ).toUpperCase() || 'BD';
+    ).toUpperCase() || 'BD';
 
   if (validImages.length === 0) {
     return (
@@ -70,11 +125,6 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = ({
     );
   }
 
-  // Touch tracking for mobile swipe
-  const touchStartX = useRef<number | null>(null);
-  const touchEndX = useRef<number | null>(null);
-  const touchStartY = useRef<number | null>(null);
-
   const defaultAngleLabels = [
     'Front View',
     'Chest Print Detail',
@@ -86,42 +136,6 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = ({
   const currentAngleLabel = labels[currentIndex % labels.length] || `Angle ${currentIndex + 1}`;
 
   const hasMultipleImages = validImages.length > 1;
-
-  const goToNext = useCallback(
-    (e?: React.MouseEvent | React.TouchEvent) => {
-      if (e) {
-        e.stopPropagation();
-        e.preventDefault();
-      }
-      setDirection(1);
-      setCurrentIndex((prev) => (prev + 1) % validImages.length);
-    },
-    [validImages.length]
-  );
-
-  const goToPrev = useCallback(
-    (e?: React.MouseEvent | React.TouchEvent) => {
-      if (e) {
-        e.stopPropagation();
-        e.preventDefault();
-      }
-      setDirection(-1);
-      setCurrentIndex((prev) => (prev - 1 + validImages.length) % validImages.length);
-    },
-    [validImages.length]
-  );
-
-  const goToIndex = useCallback(
-    (index: number, e?: React.MouseEvent | React.TouchEvent) => {
-      if (e) {
-        e.stopPropagation();
-        e.preventDefault();
-      }
-      setDirection(index > currentIndex ? 1 : -1);
-      setCurrentIndex(index);
-    },
-    [currentIndex]
-  );
 
   // Touch gesture handlers
   const handleTouchStart = (e: React.TouchEvent) => {

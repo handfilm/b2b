@@ -23,12 +23,27 @@ import {
 import firebaseConfig from '../firebase-applet-config.json';
 import { AuthUser, RfqSubmission, SampleInquiry } from './types';
 
-// Initialize Firebase App instance safely
-const defaultApp = getApps().find((a) => a.name === '[DEFAULT]');
-export const app = defaultApp || initializeApp(firebaseConfig);
+// Initialize Firebase App instance safely without ever crashing boot on restricted domains
+let safeApp: ReturnType<typeof initializeApp> | null = null;
+try {
+  const defaultApp = getApps().find((a) => a.name === '[DEFAULT]');
+  safeApp = defaultApp || initializeApp(firebaseConfig);
+} catch (err) {
+  console.warn('[HANDS & HEAD] Firebase initializeApp bypassed (fallback mode active):', err);
+}
+export const app = safeApp as ReturnType<typeof initializeApp>;
 
-// Initialize Auth
-export const auth = getAuth(app);
+// Initialize Auth safely
+let safeAuth: ReturnType<typeof getAuth> | null = null;
+try {
+  if (safeApp) {
+    safeAuth = getAuth(safeApp);
+  }
+} catch (err) {
+  console.warn('[HANDS & HEAD] Firebase getAuth bypassed (fallback mode active):', err);
+}
+export const auth = safeAuth as ReturnType<typeof getAuth>;
+
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
@@ -62,18 +77,33 @@ export const setCachedAccessToken = (token: string | null) => {
   cachedAccessToken = token;
 };
 
-// Clear token on sign out
-onAuthStateChanged(auth, (user) => {
-  if (!user) {
-    cachedAccessToken = null;
+// Clear token on sign out (only when Auth initialized cleanly)
+try {
+  if (safeAuth) {
+    onAuthStateChanged(safeAuth, (user) => {
+      if (!user) {
+        cachedAccessToken = null;
+      }
+    });
   }
-});
+} catch (err) {
+  console.warn('[HANDS & HEAD] Firebase auth listener bypassed:', err);
+}
 
-// Initialize Firestore (supporting specific databaseId if configured)
-const dbId = (firebaseConfig as Record<string, unknown>).firestoreDatabaseId;
-export const db: Firestore = typeof dbId === 'string' && dbId.length > 0
-  ? getFirestore(app, dbId)
-  : getFirestore(app);
+// Initialize Firestore safely (supporting specific databaseId if configured)
+let safeDb: Firestore | null = null;
+try {
+  if (safeApp) {
+    const dbId = (firebaseConfig as Record<string, unknown>).firestoreDatabaseId;
+    safeDb =
+      typeof dbId === 'string' && dbId.length > 0
+        ? getFirestore(safeApp, dbId)
+        : getFirestore(safeApp);
+  }
+} catch (err) {
+  console.warn('[HANDS & HEAD] Firebase Firestore bypassed (fallback mode active):', err);
+}
+export const db: Firestore = safeDb as Firestore;
 
 // Google Sign-In with Workspace OAuth
 export async function signInWithGooglePopup(): Promise<{ user: AuthUser; accessToken: string } | null> {

@@ -506,8 +506,8 @@ export const Header: React.FC<HeaderProps> = ({
               className="flex items-center space-x-1.5 sm:space-x-2 cursor-pointer group shrink-0"
               title="HANDS & HEAD × RAWx — B2B Portal"
             >
-              {/* Crimson circle badge with "&" */}
-              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-[#E50914] flex items-center justify-center text-white font-black text-sm sm:text-lg shadow-md group-hover:scale-105 group-hover:bg-[#ff1e2b] transition-all shrink-0">
+              {/* Electric Crimson circle badge */}
+              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-[#e11d48] flex items-center justify-center text-white font-black text-sm sm:text-lg shadow-md group-hover:scale-105 group-hover:bg-[#f43f5e] transition-all shrink-0">
                 &amp;
               </div>
               <span
@@ -515,7 +515,7 @@ export const Header: React.FC<HeaderProps> = ({
                   isDark ? 'text-white' : 'text-slate-950'
                 }`}
               >
-                HANDS &amp; HEAD <span className="text-[#C9A24B]">× RAWx</span>
+                Made in BD
               </span>
             </div>
 

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getSafeEnv } from '../utils/safeEnv';
 import {
   X,
   Building2,
@@ -46,7 +47,7 @@ export const FactoryProfileDrawer: React.FC<FactoryProfileDrawerProps> = ({
 
   if (!isOpen || !supplier) return null;
 
-  const apiKey = (import.meta as any).env?.VITE_GOOGLE_MAPS_API_KEY || '';
+  const apiKey = getSafeEnv('VITE_GOOGLE_MAPS_API_KEY', '');
 
   // Factory coordinates
   const coords = DEFAULT_SUPPLIER_COORDINATES[supplier.id] || {
@@ -171,7 +172,7 @@ export const FactoryProfileDrawer: React.FC<FactoryProfileDrawerProps> = ({
                 {apiKey ? (
                   <APIProvider apiKey={apiKey}>
                     <Map
-                      mapId={(import.meta as any).env?.VITE_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID'}
+                      mapId={getSafeEnv('VITE_GOOGLE_MAPS_MAP_ID', 'DEMO_MAP_ID')}
                       style={{ width: '100%', height: '100%' }}
                       defaultCenter={{ lat: coords.lat, lng: coords.lng }}
                       defaultZoom={9}

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
+import { getSafeEnv } from '../utils/safeEnv';
 import {
   APIProvider,
   Map,
@@ -208,8 +209,8 @@ export const GoogleMapsManufacturerDirectory: React.FC<GoogleMapsManufacturerDir
 }) => {
   const isDark = theme === 'dark';
 
-  // Retrieve API key from environment variable
-  const apiKey = (import.meta as any).env?.VITE_GOOGLE_MAPS_API_KEY || '';
+  // Retrieve API key safely from environment variable
+  const apiKey = getSafeEnv('VITE_GOOGLE_MAPS_API_KEY', '');
   const [mapMode, setMapMode] = useState<'google' | 'vector'>(apiKey ? 'google' : 'vector');
 
   // Selected marker state for InfoWindow
@@ -388,7 +389,7 @@ export const GoogleMapsManufacturerDirectory: React.FC<GoogleMapsManufacturerDir
         {mapMode === 'google' && apiKey ? (
         <APIProvider apiKey={apiKey}>
           <Map
-            mapId={(import.meta as any).env?.VITE_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID'}
+            mapId={getSafeEnv('VITE_GOOGLE_MAPS_MAP_ID', 'DEMO_MAP_ID')}
             style={{ width: '100%', height: '100%' }}
             defaultCenter={BANGLADESH_CENTER}
             defaultZoom={7.8}

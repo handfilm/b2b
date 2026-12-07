@@ -37,13 +37,13 @@ import {
 import { collection, getDocs, addDoc, query, where, limit } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { fetchPublicCatalogWithFailover } from './analytics/handsAndHeadTracker';
+import { getSafeEnv } from '../utils/safeEnv';
 
-const PRIMARY_ADMIN_URL =
-  ((import.meta as any).env?.VITE_NEXUS_API_URL as string) || 'https://admin.handsandhead.com/api';
+const PRIMARY_ADMIN_URL = getSafeEnv('VITE_NEXUS_API_URL', 'https://admin.handsandhead.com/api');
 
 const LOCAL_FALLBACK_URL = '/api/nexus';
 
-const DEFAULT_TIMEOUT_MS = 3800;
+const DEFAULT_TIMEOUT_MS = 2800;
 
 // In-memory Cache store with TTL (Time To Live)
 interface CacheEntry<T> {
@@ -278,6 +278,113 @@ function initializeMasterNormalizedCatalog(): B2BProduct[] {
   return memoryCatalogStore;
 }
 
+/**
+ * Normalizes any raw external product payload (from admin.handsandhead.com,
+ * handsandhead.ai.studio, or R2 manifest) into a strictly shaped B2BProduct so
+ * missing fields (categoryId, materials, hsCode, priceTiers) never throw on render.
+ */
+export function ensureSafeB2BProduct(raw: any, index = 0): B2BProduct {
+  const title =
+    (typeof raw?.title === 'string' && raw.title.trim()) ||
+    (typeof raw?.name === 'string' && raw.name.trim()) ||
+    `RAWx Export Style #${index + 1}`;
+  const lowerTitle = title.toLowerCase();
+  const isLeather =
+    raw?.categoryId === 'leather-footwear' ||
+    raw?.categorySlug === 'leather-bags' ||
+    lowerTitle.includes('leather') ||
+    lowerTitle.includes('arutemika') ||
+    lowerTitle.includes('cowhide');
+
+  const categoryId: CategoryId =
+    typeof raw?.categoryId === 'string' && raw.categoryId.trim()
+      ? (raw.categoryId as CategoryId)
+      : isLeather
+      ? 'leather-footwear'
+      : 'rmg-apparel';
+
+  const basePrice =
+    Number(raw?.priceTiers?.[0]?.priceUSD) ||
+    Number(raw?.price) ||
+    Number(raw?.pricing?.price ? raw.pricing.price / 118 : 0) ||
+    (isLeather ? 38.0 : 4.25);
+
+  const priceTiers =
+    Array.isArray(raw?.priceTiers) && raw.priceTiers.length > 0
+      ? raw.priceTiers
+      : [
+          { minQty: 120, maxQty: 499, priceUSD: Number(basePrice.toFixed(2)) },
+          { minQty: 500, maxQty: 1999, priceUSD: Number((basePrice * 0.88).toFixed(2)) },
+          { minQty: 2000, priceUSD: Number((basePrice * 0.78).toFixed(2)) },
+        ];
+
+  const rawImages: string[] = Array.isArray(raw?.images)
+    ? raw.images
+        .map((img: any) => (typeof img === 'string' ? img : img?.url || ''))
+        .filter((u: string) => Boolean(u && u.trim() && !u.includes('cloudflarestorage')))
+    : [];
+
+  const resolvedImg =
+    rawImages[0] ||
+    (typeof raw?.image === 'string' && raw.image.trim() && !raw.image.includes('cloudflarestorage')
+      ? raw.image.trim()
+      : resolveCatalogRootImage(title, categoryId));
+
+  return {
+    ...raw,
+    id: String(raw?.id || raw?.sku || `safe-b2b-${index}`),
+    sku: String(raw?.sku || `RAWx-${1000 + index}`),
+    title,
+    description:
+      typeof raw?.description === 'string' && raw.description.trim()
+        ? raw.description
+        : `${title} — Ready to produce 1,000 meters of any fabric in 3 days. MOQ 120 pcs/style, 7–12 day sampling.`,
+    categoryId,
+    divisionSlug: raw?.divisionSlug || (isLeather ? 'flagship-leather' : 'rmg-knits'),
+    divisionTitle: raw?.divisionTitle || (isLeather ? 'Arutemika Leather Atelier' : 'RMG Streetwear & Knitwear'),
+    sourceDomain: raw?.sourceDomain || 'b2b.handsandhead.com',
+    hsCode: typeof raw?.hsCode === 'string' && raw.hsCode.trim() ? raw.hsCode : isLeather ? '4202.12.00' : '6109.10.00',
+    moq: Number(raw?.moq) || 120,
+    unit: typeof raw?.unit === 'string' ? raw.unit : 'pcs',
+    priceTiers,
+    leadTimeDays: Number(raw?.leadTimeDays) || 12,
+    portOfLoading: typeof raw?.portOfLoading === 'string' ? raw.portOfLoading : 'Chattogram Port (CGP)',
+    incoterms: Array.isArray(raw?.incoterms) && raw.incoterms.length > 0 ? raw.incoterms : ['FOB', 'CIF', 'EXW'],
+    certifications:
+      Array.isArray(raw?.certifications) && raw.certifications.length > 0
+        ? raw.certifications
+        : ['OEKO-TEX 100', '4-Point AQL 1.5'],
+    supplierId: String(raw?.supplierId || 'sup-plummy'),
+    supplierName:
+      typeof raw?.supplierName === 'string' && raw.supplierName.trim()
+        ? raw.supplierName
+        : isLeather
+        ? 'Arutemika (Independent Leather Exporter)'
+        : 'HANDS & HEAD Direct Dhaka Factory',
+    supplierVerified: raw?.supplierVerified ?? true,
+    supplierRating: Number(raw?.supplierRating) || 4.95,
+    image: resolvedImg || null,
+    images: resolvedImg ? Array.from(new Set([resolvedImg, ...rawImages])) : rawImages,
+    materials:
+      Array.isArray(raw?.materials) && raw.materials.length > 0
+        ? raw.materials.filter((m: unknown): m is string => typeof m === 'string')
+        : [isLeather ? '100% Full-Grain Cowhide Leather' : '220–300 GSM Combed Ring-Spun Cotton'],
+    specifications: Array.isArray(raw?.specifications) ? raw.specifications : [],
+  };
+}
+
+/**
+ * Synchronous local fallback catalog snapshot for 0ms non-blocking hydration.
+ */
+export function getLocalFallbackCatalog(limitCount = 150): B2BProduct[] {
+  try {
+    return initializeMasterNormalizedCatalog().slice(0, limitCount);
+  } catch (err) {
+    console.warn('[NexusApi] Local fallback catalog initialization notice:', err);
+    return [];
+  }
+}
+
 export interface FetchB2BCatalogParams {
   page?: number;
   limit?: number;
@@ -326,10 +433,13 @@ export const nexusApi = {
       });
 
       if (failoverCatalog.items.length > 0) {
+        const sanitizedItems = failoverCatalog.items.map((item, idx) =>
+          ensureSafeB2BProduct(item, idx)
+        );
         const result: B2BCatalogResponse = {
-          products: failoverCatalog.items,
-          totalCount: failoverCatalog.totalCount || failoverCatalog.items.length,
-          hasMore: page * limit < (failoverCatalog.totalCount || failoverCatalog.items.length),
+          products: sanitizedItems,
+          totalCount: failoverCatalog.totalCount || sanitizedItems.length,
+          hasMore: page * limit < (failoverCatalog.totalCount || sanitizedItems.length),
           page,
           source: failoverCatalog.source === 'cache' ? 'cached' : 'live',
           metrics: {
@@ -356,13 +466,16 @@ export const nexusApi = {
       if (params.category && params.category !== 'all') qParams.append('category', params.category);
       if (params.query) qParams.append('q', params.query);
 
-      const liveResponse = await fetchWithTimeout(`${LOCAL_FALLBACK_URL}/catalog?${qParams.toString()}`, { method: 'GET' }, 2500);
+      const liveResponse = await fetchWithTimeout(`${LOCAL_FALLBACK_URL}/catalog?${qParams.toString()}`, { method: 'GET' }, 2200);
 
       if (liveResponse && liveResponse.ok) {
         const json = await liveResponse.json();
         if (Array.isArray(json.products) && json.products.length > 0) {
+          const sanitizedProducts = json.products.map((item: any, idx: number) =>
+            ensureSafeB2BProduct(item, idx)
+          );
           const result: B2BCatalogResponse = {
-            products: json.products,
+            products: sanitizedProducts,
             totalCount: json.totalRecords || 2749,
             hasMore: page * limit < (json.totalRecords || 2749),
             page,

@@ -93,7 +93,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     ? `${product.materials[0]} • Export Lot`
     : '100% Ring-Spun Combed Cotton • 220 GSM';
 
-  const categoryLabel = product.category || product.categoryId.replace('-', ' ').toUpperCase();
+  const safeCategoryId = typeof product.categoryId === 'string' && product.categoryId ? product.categoryId : 'rmg-apparel';
+  const categoryLabel = product.category || safeCategoryId.replace('-', ' ').toUpperCase();
 
   // 1. Federated Division Title derivation
   const resolvedDivisionTitle =
@@ -105,21 +106,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       ? 'Commercial Knits & Blanks Hub'
       : product.sourceDomain === 'arutemika.handsandhead.com'
       ? 'Arutemika Leather Atelier'
-      : product.categoryId === 'rmg-apparel'
+      : safeCategoryId === 'rmg-apparel'
       ? 'RMG Knits & Apparel'
-      : product.categoryId === 'jute-eco'
+      : safeCategoryId === 'jute-eco'
       ? 'Golden Jute & Eco'
-      : product.categoryId === 'leather-footwear'
+      : safeCategoryId === 'leather-footwear'
       ? 'Artisan Leather Goods'
-      : product.categoryId === 'home-textiles'
+      : safeCategoryId === 'home-textiles'
       ? 'Home Textiles & Terry'
-      : product.categoryId === 'ceramics-tableware'
+      : safeCategoryId === 'ceramics-tableware'
       ? 'Ceramics & Tableware'
-      : product.categoryId === 'agro-seafood'
+      : safeCategoryId === 'agro-seafood'
       ? 'Agro & Marine Cluster'
-      : product.categoryId === 'pharmaceuticals'
+      : safeCategoryId === 'pharmaceuticals'
       ? 'Pharma & Formulation'
-      : product.categoryId === 'handicrafts-brass'
+      : safeCategoryId === 'handicrafts-brass'
       ? 'Heritage Brass & Craft'
       : 'Export Industrial Pavilion');
 
@@ -133,7 +134,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const isDark = theme === 'dark';
 
-  const cleanTitle = product.title
+  const rawTitle = typeof product.title === 'string' ? product.title : 'HANDS & HEAD B2B Export Lot';
+  const cleanTitle = rawTitle
     .replace(/^(Bulk Custom Batch|Rapid Turnaround Edition|Premium Export Spec|Eco-Wash Sustainable|Organic Certified Lot|High-Tensile Contract|Private Label Ready)\s*[•·-]\s*/i, '')
     .trim();
   const titleWords = cleanTitle.split(/\s+/).filter((w) => /^[a-zA-Z0-9]/.test(w));
