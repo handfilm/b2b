@@ -54,6 +54,17 @@ export const B2bCatalogCard: React.FC<B2bCatalogCardProps> = ({
   const lowestConverted = (lowestPriceUSD * currency.rate).toFixed(2);
   const highestConverted = (highestPriceUSD * currency.rate).toFixed(2);
 
+  // Strict RAWx capitalization (never "Rowx" or "RAWX")
+  const normalizedBrandLabel = (() => {
+    const raw = (product.brand || '').trim();
+    if (!raw || /^r[ao]wx$/i.test(raw)) return 'RAWx';
+    return raw.replace(/\br[ao]wx\b/gi, 'RAWx');
+  })();
+
+  const isLeatherOrHardware = /leather|cowhide|calfskin|brass|316l|516ss|hardware|tote|duffle|boot|wallet|bag/i.test(
+    `${product.title || ''} ${product.divisionSlug || ''} ${product.divisionTitle || ''}`
+  );
+
   const handleCardClick = () => {
     onSelectProduct(product);
   };
@@ -116,18 +127,16 @@ export const B2bCatalogCard: React.FC<B2bCatalogCardProps> = ({
             className="absolute inset-x-0 top-0 p-3 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-start justify-between pointer-events-none z-20"
           >
             <div className="flex flex-wrap gap-1.5 items-center">
-              {product.brand && (
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-600/30 text-rose-300 border border-rose-500/40 backdrop-blur-md font-mono shadow-xs">
-                  {product.brand}
-                </span>
-              )}
+              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#e11d48]/90 text-white border border-[#e11d48] backdrop-blur-md font-mono shadow-xs tracking-tight">
+                {normalizedBrandLabel}
+              </span>
               {product.club ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-950/80 text-blue-300 border border-blue-500/40 backdrop-blur-md shadow-xs">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0a0a0a]/85 text-[#10b981] border border-[#10b981]/45 backdrop-blur-md shadow-xs">
                   {product.club}
                 </span>
               ) : (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-950/85 text-emerald-300 border border-emerald-500/40 backdrop-blur-md shadow-xs flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" />
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0a0a0a]/85 text-[#10b981] border border-[#10b981]/40 backdrop-blur-md shadow-xs flex items-center gap-1">
+                  <ShieldCheck className="w-3 h-3 text-[#10b981] shrink-0" />
                   <span>{product.exportComplianceStatus || 'Tokyo Standard'}</span>
                 </span>
               )}
@@ -152,6 +161,15 @@ export const B2bCatalogCard: React.FC<B2bCatalogCardProps> = ({
             transition={{ duration: 0.2, ease: 'easeOut' }}
             className="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-black/95 via-black/80 to-transparent pointer-events-none z-10"
           >
+            <div className="flex items-center gap-1.5 mb-0.5">
+              <span className="text-[9.5px] font-mono font-black text-[#e11d48] tracking-tight shrink-0">
+                {normalizedBrandLabel}
+              </span>
+              <span aria-hidden="true" className="text-zinc-500 text-[9px]">·</span>
+              <span className="text-[9.5px] font-mono text-zinc-400 truncate">
+                {isLeatherOrHardware ? 'Full-Grain · Zero Synthetic PU' : '220–300 GSM Combed Cotton'}
+              </span>
+            </div>
             <p className="text-white text-xs sm:text-sm font-black truncate drop-shadow-md tracking-tight">
               {product.title}
             </p>
@@ -206,7 +224,11 @@ export const B2bCatalogCard: React.FC<B2bCatalogCardProps> = ({
               </h4>
               <div className="text-[10px] text-slate-300 font-mono flex items-center justify-between mt-0.5">
                 <span className="truncate max-w-[200px] text-slate-300">
-                  {product.specifications?.[0]?.value || product.materials?.[0] || 'Export Lot 240 GSM'}
+                  {product.specifications?.[0]?.value ||
+                    product.materials?.[0] ||
+                    (isLeatherOrHardware
+                      ? 'Full-Grain Leather · Solid Brass / 316L–516SS'
+                      : '220–300 GSM Combed Cotton · 1,000m / 3d')}
                 </span>
                 <span className="text-emerald-400 shrink-0">Lead: {product.leadTimeDays || 25}d</span>
               </div>
@@ -285,10 +307,10 @@ export const B2bCatalogCard: React.FC<B2bCatalogCardProps> = ({
                   e.stopPropagation();
                   onRequestTechPack(product);
                 }}
-                className="py-1.5 px-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                className="py-1.5 px-1 rounded-lg bg-[#0a0a0a] hover:bg-white/15 border border-white/20 text-white text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer"
                 title="Request TechPack"
               >
-                <Layers className="w-2.5 h-2.5" />
+                <Layers className="w-2.5 h-2.5 text-[#10b981]" />
                 <span>TechPack</span>
               </motion.button>
 

@@ -38,7 +38,7 @@ function formatSmpteTimecode(seconds: number, fps: number): string {
 export const HandfilmHudPlayer: React.FC<HandfilmHudPlayerProps> = ({
   src,
   poster = '/7. jacket.handsandhead.com (Heavy Outerwear) .jpg',
-  badgeLabel = 'HANDFILM // RAWx ARCHIVE',
+  badgeLabel = 'RAWx // HANDFILM ARCHIVE',
   reelCode = 'DHAKA-R2-MASTER',
   autoPlay = true,
   className = '',
@@ -139,9 +139,9 @@ export const HandfilmHudPlayer: React.FC<HandfilmHudPlayerProps> = ({
 
       {/* Top Brutalist HUD Bar */}
       <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-[#0a0a0a]/90 border border-[#e11d48] text-white font-mono text-[10px] sm:text-[11px] font-black tracking-widest uppercase">
+        <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-[#0a0a0a]/90 border border-[#e11d48] text-white font-mono text-[10px] sm:text-[11px] font-black tracking-wider">
           <span className="w-2 h-2 rounded-full bg-[#e11d48] animate-pulse" />
-          <span>{badgeLabel}</span>
+          <span>{badgeLabel.replace(/\br[ao]wx\b/gi, 'RAWx')}</span>
         </div>
 
         <div className="px-2.5 py-1 bg-[#0a0a0a]/90 border border-[#10b981]/60 text-[#10b981] font-mono text-[10px] sm:text-[11px] font-bold tabular-nums tracking-wider">
@@ -151,8 +151,8 @@ export const HandfilmHudPlayer: React.FC<HandfilmHudPlayerProps> = ({
 
       {/* Bottom HUD Controls & Reel Metadata */}
       <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
-        <div className="pointer-events-none px-2 py-1 bg-[#0a0a0a]/85 border border-white/15 font-mono text-[10px] text-zinc-300 uppercase tracking-wider truncate">
-          {reelCode} · {mediaFailed ? 'FALLBACK STILL' : 'RAW R2 ZERO-RENDER'}
+        <div className="pointer-events-none px-2 py-1 bg-[#0a0a0a]/85 border border-white/15 font-mono text-[10px] text-zinc-300 tracking-wider truncate">
+          <span className="text-[#e11d48] font-black">RAWx</span> · {reelCode} · 220–300 GSM · 1,000m / 3 Days · Zero Synthetic PU · {mediaFailed ? 'FALLBACK STILL' : 'RAW R2'}
         </div>
 
         {!mediaFailed && (

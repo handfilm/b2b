@@ -88,12 +88,23 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const lowestConverted = (lowestPriceUSD * currency.rate).toFixed(2);
   const highestConverted = (highestPriceUSD * currency.rate).toFixed(2);
 
-  // Exact GSM or fabric spec description
-  const gsmSpec = product.materials?.[0]
-    ? `${product.materials[0]} • Export Lot`
-    : '100% Ring-Spun Combed Cotton • 220 GSM';
-
   const safeCategoryId = typeof product.categoryId === 'string' && product.categoryId ? product.categoryId : 'rmg-apparel';
+  const isLeatherOrHardware = productWing === 'leather' || productWing === 'hardware';
+
+  // Strict RAWx capitalization (never "Rowx" or "RAWX")
+  const normalizedBrandLabel = (() => {
+    const raw = (product.brand || '').trim();
+    if (!raw || /^r[ao]wx$/i.test(raw)) return 'RAWx';
+    return raw.replace(/\br[ao]wx\b/gi, 'RAWx');
+  })();
+
+  // Exact GSM / leather production spec description
+  const gsmSpec = product.materials?.[0]
+    ? `${product.materials[0]} • ${isLeatherOrHardware ? 'Zero Synthetic PU' : '1,000m / 3 Days'}`
+    : isLeatherOrHardware
+    ? 'Full-Grain Leather • Solid Brass / 316L–516SS · Zero PU'
+    : '220–300 GSM Combed Cotton • Drop-Shoulder Knitwear';
+
   const categoryLabel = product.category || safeCategoryId.replace('-', ' ').toUpperCase();
 
   // 1. Federated Division Title derivation
@@ -237,11 +248,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             className="absolute inset-x-0 top-0 p-3 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-start justify-between pointer-events-none z-20"
           >
             <div className="flex flex-wrap gap-1.5 items-center">
-              {product.brand && (
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/20 text-white border border-white/30 backdrop-blur-md font-mono shadow-xs">
-                  {product.brand}
-                </span>
-              )}
+              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#e11d48]/90 text-white border border-[#e11d48] backdrop-blur-md font-mono shadow-xs tracking-tight">
+                {normalizedBrandLabel}
+              </span>
               {product.club ? (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/75 text-amber-300 border border-amber-400/40 backdrop-blur-md shadow-xs">
                   {product.club}
@@ -279,6 +288,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             transition={{ duration: 0.2, ease: 'easeOut' }}
             className="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-black/95 via-black/80 to-transparent pointer-events-none z-10"
           >
+            <div className="flex items-center gap-1.5 mb-0.5">
+              <span className="text-[9.5px] font-mono font-black text-[#e11d48] tracking-tight shrink-0">
+                {normalizedBrandLabel}
+              </span>
+              <span aria-hidden="true" className="text-zinc-500 text-[9px]">·</span>
+              <span className="text-[9.5px] font-mono text-zinc-400 truncate">
+                {isLeatherOrHardware ? 'Full-Grain · Zero Synthetic PU' : '220–300 GSM Combed Cotton'}
+              </span>
+            </div>
             <p className="text-white text-xs sm:text-sm font-black truncate drop-shadow-md tracking-tight">
               {product.title}
             </p>

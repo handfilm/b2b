@@ -1115,7 +1115,7 @@ What product line, textile vertical, or factory requirement are you sourcing tod
                       <span>Audited Compliance & ESG Safety Protocol</span>
                     </h3>
                     <p className="text-xs text-slate-400 mt-0.5">
-                      Every exporter listed on Made in BD maintains active certifications audited by accredited international inspectors.
+                      Every exporter listed on HANDS &amp; HEAD × RAWx maintains active certifications audited by accredited international inspectors.
                     </p>
                   </div>
                   <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 self-start sm:self-auto">

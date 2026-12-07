@@ -260,7 +260,7 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
       </div>
 
-      {/* 3. Clean Bottom Bar with Persistent Ecosystem OS Badge */}
+      {/* 3. Clean Bottom Bar with Persistent Ecosystem OS Badge, Subtle "Made in BD" Origin Mark & Entity Attribution */}
       <div
         id="footer-bottom-strip"
         className={`border-t py-4 px-4 pb-[calc(var(--mobile-dock-height,84px)+env(safe-area-inset-bottom,0px)+1.25rem)] lg:pb-4 transition-colors ${
@@ -270,11 +270,15 @@ export const Footer: React.FC<FooterProps> = ({
         <div className="w-full max-w-[1720px] mx-auto px-2 sm:px-4 md:px-6 lg:px-8 xl:px-10 space-y-2.5 text-xs text-zinc-400">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-              <span className="font-bold text-zinc-200">HANDS &amp; HEAD × RAWx</span>
+              <span className={`font-black tracking-tight ${isDark ? 'text-white' : 'text-[#0a0a0a]'}`}>
+                HANDS &amp; HEAD <span className="text-[#e11d48]">×</span> RAWx
+              </span>
               <span aria-hidden="true">·</span>
               <span>b2b.handsandhead.com</span>
               <span aria-hidden="true">·</span>
-              <span>Ready to produce 1,000 meters of any fabric in 3 days</span>
+              <span className="text-[#10b981] font-medium">
+                Ready to produce 1,000 meters of any fabric in 3 days
+              </span>
               <span aria-hidden="true">·</span>
               <span>© {new Date().getFullYear()} Dhaka Direct Manufacturing</span>
             </div>
@@ -282,9 +286,41 @@ export const Footer: React.FC<FooterProps> = ({
             <EcosystemOsBadge variant="inline" />
           </div>
 
-          <div className="pt-2 border-t border-white/10 text-[11px] text-zinc-400 text-center sm:text-left">
-            <strong className="text-zinc-200">Entity Boundary Notice:</strong>{' '}
-            Arutemika (<a href="https://arutemika.com" target="_blank" rel="noopener noreferrer" className="text-[#10b981] hover:underline font-mono">arutemika.com</a>) is an independent real leather exporter. HANDS &amp; HEAD collaborates strictly as its technology provider.
+          <div
+            className={`pt-2.5 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] ${
+              isDark ? 'border-white/10 text-zinc-400' : 'border-slate-200 text-slate-600'
+            }`}
+          >
+            {/* Understated "Made in BD" Origin Mark + Independent Partner Boundary */}
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 text-center sm:text-left">
+              <span
+                id="footer-origin-mark"
+                className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-medium tracking-wider whitespace-nowrap ${
+                  isDark ? 'text-zinc-400' : 'text-zinc-600'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-block w-1.5 h-1.5 rounded-full bg-[#e11d48] shrink-0"
+                />
+                <span>Made in BD</span>
+              </span>
+              <span aria-hidden="true" className="text-zinc-600 hidden sm:inline">
+                |
+              </span>
+              <p className="leading-relaxed">
+                Arutemika (
+                <a
+                  href="https://arutemika.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#10b981] hover:underline font-mono"
+                >
+                  arutemika.com
+                </a>
+                ) is an independent real leather exporter. HANDS &amp; HEAD collaborates strictly as its technology provider.
+              </p>
+            </div>
           </div>
         </div>
       </div>

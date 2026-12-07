@@ -109,8 +109,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                   &amp;
                 </div>
                 <div>
-                  <div className="text-xs font-mono font-bold tracking-widest uppercase text-[#e11d48]">
-                    Made in BD · Failover Recovery
+                  <div className="text-xs font-mono font-bold tracking-widest text-[#e11d48]">
+                    HANDS &amp; HEAD × RAWx · Failover Recovery
                   </div>
                   <h1 className="text-lg sm:text-xl font-black tracking-tight text-white mt-0.5">
                     {this.props.fallbackTitle || 'HANDS & HEAD × RAWx Boot Guard'}

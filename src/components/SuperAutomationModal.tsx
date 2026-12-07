@@ -93,7 +93,7 @@ export const SuperAutomationModal: React.FC<SuperAutomationModalProps> = ({
     const testPayload = {
       event: 'trade.rfq_matched',
       timestamp: new Date().toISOString(),
-      source: 'Made in BD Trade Desk',
+      source: 'HANDS & HEAD × RAWx Trade Desk',
       rfq: {
         id: `BD-RFQ-${Math.floor(1000 + Math.random() * 9000)}`,
         buyer: 'Enterprise Retail Sourcing Ltd.',

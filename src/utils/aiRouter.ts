@@ -118,7 +118,7 @@ export async function analyzeBuyerIntent(
   ) {
     return {
       response:
-        'Our standard production MOQ is 500 pcs per style/colorway for basic knits, and 1,000 pcs for outerwear and denim. For initial capsule collections or trial sample runs, we offer pilot batches of 250 pcs with an 8% setup adjustment.',
+        'RAWx Low MOQ starts at 120 pcs/style (40 pcs/color) for 220–300 GSM combed cotton unisex drop-shoulder t-shirts & knitwear — Ready to produce 1,000 meters of any fabric in 3 days. Genuine full-grain leather goods with solid brass / 316L–516SS surgical stainless steel hardware (zero synthetic PU) also support 40 pcs/color capsule runs.',
       routedToHuman: false,
       intentCategory: 'standard_moq',
     };
@@ -156,7 +156,7 @@ export async function analyzeBuyerIntent(
   ) {
     return {
       response:
-        'Standard bulk production lead time is 14–21 days for stock greige fabric and 28–35 days for custom reactive yarn-dyed batches once the lab-dip and size-set fit sample are signed off.',
+        'RAWx is Ready to produce 1,000 meters of any fabric in 3 days. Proto/fit sampling takes 7–12 days (physical DHL swatches in 3–4 days), and bulk production runs 18–28 days across 220–300 GSM combed cotton knitwear and full-grain leather goods.',
       routedToHuman: false,
       intentCategory: 'standard_lead_time',
     };
@@ -226,10 +226,10 @@ export async function analyzeBuyerIntent(
  * Suggested quick prompts for the RAWx Bot Chat interface
  */
 export const RAWX_QUICK_PROMPTS = [
-  { label: 'What is the MOQ?', text: 'What is the MOQ?' },
+  { label: 'RAWx 220–300 GSM MOQ?', text: 'What is the MOQ for RAWx 220–300 GSM drop-shoulder tees?' },
+  { label: '1,000m in 3 Days Lead Time', text: 'What is the standard production lead time?' },
+  { label: 'Full-Grain Leather & 316L Specs', text: 'Can I request a fabric and full-grain leather sample swatch?' },
   { label: 'Do you ship to USA?', text: 'Do you ship to USA?' },
   { label: 'Can we negotiate L/C terms?', text: 'Can we negotiate L/C terms?' },
-  { label: 'I need to change the GSM to 280', text: 'I need to change the GSM to 280' },
-  { label: 'Standard production lead time?', text: 'What is the standard production lead time?' },
-  { label: 'Can I request a fabric sample?', text: 'Can I request a fabric sample swatch first?' },
+  { label: 'Custom 280 GSM Knit Spec', text: 'I need to change the GSM to 280' },
 ];

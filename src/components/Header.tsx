@@ -493,7 +493,7 @@ export const Header: React.FC<HeaderProps> = ({
       >
         {/* Top / Desktop Main Row */}
         <div className="flex items-center justify-between gap-2 sm:gap-3 w-full">
-          {/* Left: Logo "&" inside red circle beside "Made in BD" (strictly no b2b portal text) */}
+          {/* Left: HANDS & HEAD Brutalist Industrial Wordmark with #e11d48 Crimson Geometric Accent */}
           <div className="flex items-center space-x-1.5 sm:space-x-3 shrink-0">
             <div
               id="brand-logo"
@@ -503,20 +503,26 @@ export const Header: React.FC<HeaderProps> = ({
                 handleDivisionClick('all');
                 onSearchChange('');
               }}
-              className="flex items-center space-x-1.5 sm:space-x-2 cursor-pointer group shrink-0"
+              className="flex items-center space-x-2 sm:space-x-2.5 cursor-pointer group shrink-0"
               title="HANDS & HEAD × RAWx — B2B Portal"
             >
-              {/* Electric Crimson circle badge */}
-              <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-[#e11d48] flex items-center justify-center text-white font-black text-sm sm:text-lg shadow-md group-hover:scale-105 group-hover:bg-[#f43f5e] transition-all shrink-0">
-                &amp;
+              {/* Crisp #e11d48 Electric Crimson geometric mark */}
+              <div className="relative w-7 h-7 sm:w-8 sm:h-8 bg-[#e11d48] flex items-center justify-center text-white font-black text-sm sm:text-base shadow-md shadow-[#e11d48]/25 group-hover:bg-[#f43f5e] transition-colors shrink-0">
+                <span className="leading-none tracking-tighter">&amp;</span>
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-[#0a0a0a] border-t border-l border-[#e11d48]"
+                />
               </div>
-              <span
-                className={`font-black text-base sm:text-xl tracking-tight whitespace-nowrap ${
-                  isDark ? 'text-white' : 'text-slate-950'
-                }`}
-              >
-                Made in BD
-              </span>
+              <div className="flex items-center space-x-1.5 whitespace-nowrap">
+                <span
+                  className={`font-black text-sm sm:text-[17px] uppercase tracking-[0.08em] leading-none ${
+                    isDark ? 'text-white' : 'text-[#0a0a0a]'
+                  }`}
+                >
+                  HANDS <span className="text-[#e11d48]">&amp;</span> HEAD
+                </span>
+              </div>
             </div>
 
             {onNavigateToCatalog && (

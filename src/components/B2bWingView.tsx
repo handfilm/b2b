@@ -291,11 +291,16 @@ export const B2bWingView: React.FC<B2bWingViewProps> = ({
             {/* Left Copy & Conversion Panel */}
             <div className="lg:col-span-7 flex flex-col justify-between space-y-6">
               <div className="space-y-4">
-                {/* Clean unboxed editorial metadata */}
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-[#C9A24B]">
-                  <span>{wing.eyebrow}</span>
+                {/* Clean unboxed editorial metadata with HANDS & HEAD × RAWx lockup */}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono">
+                  <span className="font-black text-white tracking-tight">
+                    HANDS &amp; HEAD <span className="text-[#e11d48]">×</span>{' '}
+                    <span className="text-[#e11d48]">RAWx</span>
+                  </span>
                   <span aria-hidden="true" className="text-zinc-600">·</span>
-                  <span>Dhaka Direct-from-Source</span>
+                  <span className="text-[#C9A24B]">{wing.eyebrow}</span>
+                  <span aria-hidden="true" className="text-zinc-600">·</span>
+                  <span className="text-[#10b981]">Ready to produce 1,000 meters of any fabric in 3 days</span>
                 </div>
 
                 <h1

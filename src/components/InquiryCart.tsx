@@ -153,15 +153,15 @@ export const InquiryCart: React.FC<InquiryCartProps> = ({
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h2 className="text-base font-black tracking-tight text-white uppercase">
-                  {isBn ? 'বি২বি অনুসন্ধান / আরএফকিউ কার্ট' : 'B2B Inquiry / RFQ Cart'}
+                <h2 className="text-base font-black tracking-tight text-white">
+                  {isBn ? 'RAWx Bot · বি২বি আরএফকিউ কার্ট' : 'RAWx Bot · B2B Inquiry & RFQ Cart'}
                 </h2>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#e11d48]/20 border border-[#e11d48]/40 text-[#ff1e42]">
                   {toDigits(cartItems.length)} {isBn ? 'লট' : (cartItems.length === 1 ? 'Lot' : 'Lots')}
                 </span>
               </div>
               <p className="text-[11px] text-slate-400">
-                {isBn ? 'সরাসরি মিল ইনকোয়ারি কিউ • খুচরা চেকআউট নেই' : 'Direct mill inquiry queue • Zero retail checkout'}
+                {isBn ? 'HANDS & HEAD × RAWx • সরাসরি মিল ইনকোয়ারি কিউ' : 'HANDS & HEAD × RAWx · Ready to produce 1,000 meters of any fabric in 3 days'}
               </p>
             </div>
           </div>
@@ -193,9 +193,9 @@ export const InquiryCart: React.FC<InquiryCartProps> = ({
           <Sparkles className="w-3.5 h-3.5 text-[#10b981] shrink-0" />
           <span>
             {isBn ? (
-              <>লক্ষ্য মূল্য ও পরিমাণ সরাসরি <strong className="text-white">র-এক্স স্বায়ত্তশাসিত এজেন্ট</strong> দ্বারা কারখানায় রাউট করা হয়।</>
+              <>লক্ষ্য মূল্য ও পরিমাণ সরাসরি <strong className="text-white">RAWx Bot</strong> দ্বারা কারখানায় রাউট করা হয় (২২০–৩০০ GSM কটন ও খাঁটি ফুল-গ্রেইন লেদার)।</>
             ) : (
-              <>Target prices & quantities are intercepted by <strong className="text-white">RAWx Autonomous Agent</strong> for automated factory routing.</>
+              <>Routed by <strong className="text-white">RAWx Bot</strong> · 220–300 GSM combed cotton tees &amp; full-grain leather (zero synthetic PU) · Ready to produce 1,000 meters of any fabric in 3 days.</>
             )}
           </span>
         </div>
@@ -243,7 +243,7 @@ export const InquiryCart: React.FC<InquiryCartProps> = ({
                       <div className="flex items-start space-x-3 min-w-0">
                         <div className="w-16 h-16 rounded-xl bg-white/5 border border-white/10 overflow-hidden shrink-0 relative">
                           <img
-                            src={product.images?.[0] || 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=200'}
+                            src={product.images?.[0] || '/300 GSM Ultra-Heavyweight Vintage Boxy Blank Tee.jpg'}
                             alt={product.title}
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover"
@@ -485,7 +485,7 @@ export const InquiryCart: React.FC<InquiryCartProps> = ({
               id="submit-inquiry-rfq-cart-btn"
               disabled={isSubmitting}
               onClick={handleSubmitInquiry}
-              className={`w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-[#e11d48] to-[#ff1e42] hover:opacity-95 text-white text-xs sm:text-sm font-black tracking-wider uppercase shadow-xl shadow-[#e11d48]/25 transition-all cursor-pointer flex items-center justify-center space-x-2 ${
+              className={`w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-[#e11d48] to-[#ff1e42] hover:opacity-95 text-white text-xs sm:text-sm font-black tracking-wide shadow-xl shadow-[#e11d48]/25 transition-all cursor-pointer flex items-center justify-center space-x-2 ${
                 isSubmitting ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.99]'
               }`}
             >
@@ -497,7 +497,7 @@ export const InquiryCart: React.FC<InquiryCartProps> = ({
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  <span>{isBn ? 'ইনকোয়ারি জমা দিন ও র-এক্স এজেন্ট চালু করুন' : 'Submit Inquiry & Launch RAWx Agent'}</span>
+                  <span>{isBn ? 'ইনকোয়ারি জমা দিন ও RAWx Bot চালু করুন' : 'Submit Inquiry & Launch RAWx Bot'}</span>
                 </>
               )}
             </button>

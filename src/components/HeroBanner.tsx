@@ -160,33 +160,33 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
       },
     },
     products: {
-      badge: isBn ? '📦 ৫০,০০০+ রপ্তানি পণ্য' : '📦 50,000+ Export SKUs',
-      title: isBn ? 'সরাসরি ফ্যাক্টরি রপ্তানি পণ্য ও পাইকারি ক্যাটালগ' : '50,000+ Factory-Direct Export SKUs',
+      badge: isBn ? '📦 RAWx · ৫০,০০০+ রপ্তানি পণ্য' : '📦 RAWx · 50,000+ Export SKUs',
+      title: isBn ? 'HANDS & HEAD × RAWx সরাসরি ফ্যাক্টরি ক্যাটালগ' : 'HANDS & HEAD × RAWx Factory-Direct Export SKUs',
       tagline: isBn
-        ? 'ভারী নিটওয়্যার, সাভারের খাঁটি ফুল-গ্রেইন চামড়াজাত পণ্য এবং কাস্টম ওইএম/ওডিএম পাইকারি সোর্সিং।'
-        : 'Direct manufacturer wholesale sourcing across heavyweight knits, artisan cowhide leather goods, and custom OEM/ODM apparel.',
+        ? 'RAWx ২২০–৩০০ জিএসএম কম্বড কটন ড্রপ-শোল্ডার টি-শার্ট ও নিটওয়্যার এবং খাঁটি ফুল-গ্রেইন চামড়াজাত পণ্য (সলিড ব্রাস / ৩১৬এল–৫১৬এসএস, শূন্য সিন্থেটিক পিইউ)।'
+        : 'RAWx flagship 220–300 GSM combed cotton unisex drop-shoulder t-shirts & knitwear alongside genuine full-grain leather goods with solid brass / 316L–516SS surgical stainless steel hardware (zero synthetic PU).',
       themeColor: 'rose',
       stats: [
         {
-          label: isBn ? 'ড্রপ-শোল্ডার টি-শার্ট ও নিটওয়্যার' : 'Drop-Shoulder Tees & Knits',
-          value: isBn ? '২২০-৩০০ জিএসএম' : '220–300 GSM',
+          label: isBn ? 'RAWx ড্রপ-শোল্ডার টি-শার্ট ও নিটওয়্যার' : 'RAWx Drop-Shoulder Tees & Knitwear',
+          value: isBn ? '২২০–৩০০ জিএসএম' : '220–300 GSM Cotton',
           desc: isBn
-            ? 'কম্বড কটন ইউনিসেক্স ড্রপ-শোল্ডার টি-শার্ট ও ৩ দিনে ১,০০০ মিটার যেকোনো ফেব্রিক উৎপাদন।'
-            : 'Unisex Drop-Shoulder T-Shirts & Knitwear (Combed Cotton). Ready to produce 1,000 meters of any fabric in 3 days.',
+            ? 'কম্বড কটন ইউনিসেক্স ড্রপ-শোল্ডার টি-শার্ট ও নিটওয়্যার · Ready to produce 1,000 meters of any fabric in 3 days.'
+            : 'Combed cotton unisex drop-shoulder t-shirts & knitwear. Ready to produce 1,000 meters of any fabric in 3 days.',
         },
         {
-          label: isBn ? 'আরুতেমিকা চামড়ার ব্যাগ ও এসএলজি' : 'Arutemika 500+ Leather Bags & SLGs',
+          label: isBn ? 'খাঁটি ফুল-গ্রেইন চামড়া ও হার্ডওয়্যার' : 'Genuine Full-Grain Leather Goods',
           value: isBn ? 'শূন্য সিন্থেটিক পিইউ' : 'Zero Synthetic PU',
           desc: isBn
-            ? 'স্বাধীন খাঁটি চামড়া রপ্তানিকারক আরুতেমিকা (arutemika.com) · সলিড ব্রাস ও ৩১৬এল-৫১৬এসএস হার্ডওয়্যার।'
-            : 'Independent real leather exporter (arutemika.com) · 500+ full-grain styles with Solid Brass / 316L–516SS hardware.',
+            ? 'সলিড ব্রাস / ৩১৬এল–৫১৬এসএস সার্জিক্যাল স্টেইনলেস স্টিল হার্ডওয়্যার · স্বাধীন রপ্তানিকারক আরুতেমিকা (arutemika.com)।'
+            : 'Solid brass / 316L–516SS surgical stainless steel hardware (zero synthetic PU) · Arutemika (arutemika.com) independent leather exporter.',
         },
         {
-          label: isBn ? 'এমওকিউ ও নমুনা সময়সীমা' : 'Hard Export Terms',
+          label: isBn ? 'এমওকিউ ও নমুনা সময়সীমা' : 'RAWx Direct Export Terms',
           value: isBn ? 'এমওকিউ ১২০ পিস' : 'MOQ 120 pcs/style',
           desc: isBn
-            ? '৭-১২ দিনে পেইড স্যাম্পল ও ১০০% লিকুইডিটি প্রোটেকশন (অগ্রিম পেমেন্ট শর্তে)।'
-            : 'Sampling in 7–12 days · 100% Liquidity Protection (Paid Sampling & Cleared Advances Only).',
+            ? '৭–১২ দিনে পেইড স্যাম্পল ও ১০০% লিকুইডিটি প্রোটেকশন (অগ্রিম পেমেন্ট শর্তে)।'
+            : 'Sampling in 7–12 days · Ready to produce 1,000 meters of any fabric in 3 days.',
         },
       ],
       actionLabel: isBn ? '৫০,০০০+ পণ্য ব্রাউজ করুন →' : 'Explore 50,000+ SKUs →',
@@ -275,10 +275,10 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   const popularSearches: PopularSearchItem[] = [
     {
       id: 'p1',
-      query: 'Heavyweight 240 GSM Combed Tee',
-      category: 'RMG Knits',
-      badge: '🔥 High Demand',
-      fobHighlight: 'FOB $2.40 - $3.20',
+      query: 'RAWx 220–300 GSM Combed Cotton Drop-Shoulder Tee',
+      category: 'RAWx Knitwear',
+      badge: '🔥 1,000m / 3 Days',
+      fobHighlight: 'FOB $2.40 - $3.85',
       volume: '14.2k searches',
     },
     {
@@ -299,10 +299,10 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
     },
     {
       id: 'p4',
-      query: 'Full-Grain Leather Formal & Boots',
-      category: 'Leather Goods',
-      badge: '🛡️ LWG Gold',
-      fobHighlight: 'FOB $18.00 - $32.00',
+      query: 'RAWx Full-Grain Leather Goods · Solid Brass / 316L–516SS',
+      category: 'Full-Grain Leather',
+      badge: '🛡️ Zero Synthetic PU',
+      fobHighlight: 'FOB $18.00 - $48.00',
       volume: '6.5k searches',
     },
     {

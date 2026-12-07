@@ -279,15 +279,15 @@ export const RequestSpecDrawer: React.FC<RequestSpecDrawerProps> = ({
           {/* 1. TOP HEADER */}
           <div className="px-6 py-4 border-b border-white/10 bg-[#14161A] flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-xl bg-[#E50914]/15 border border-[#E50914]/35 flex items-center justify-center text-[#E50914]">
+              <div className="w-10 h-10 rounded-xl bg-[#e11d48]/15 border border-[#e11d48]/35 flex items-center justify-center text-[#e11d48]">
                 <FileText className="w-5 h-5" />
               </div>
               <div>
                 <h3 className="text-base font-extrabold text-white flex items-center space-x-2">
-                  <span>Request Sample Pack &amp; Spec Dossier</span>
+                  <span>HANDS &amp; HEAD × RAWx Bot · Spec &amp; RFQ Drawer</span>
                 </h3>
                 <p className="text-xs text-zinc-400">
-                  MOQ 120 pcs/style (40/color) · 7–12d sampling · 3–4d DHL Express swatches
+                  MOQ 120 pcs/style · 7–12d sampling · Ready to produce 1,000 meters of any fabric in 3 days
                 </p>
               </div>
             </div>
@@ -301,10 +301,10 @@ export const RequestSpecDrawer: React.FC<RequestSpecDrawerProps> = ({
           </div>
 
           {/* 2. TRUST BANNER */}
-          <div className="px-6 py-3 bg-[#14161A] border-b border-[#C9A24B]/25 flex items-start space-x-3">
-            <ShieldCheck className="w-5 h-5 text-[#E2C275] shrink-0 mt-0.5" />
+          <div className="px-6 py-3 bg-[#14161A] border-b border-[#10b981]/25 flex items-start space-x-3">
+            <ShieldCheck className="w-5 h-5 text-[#10b981] shrink-0 mt-0.5" />
             <p className="text-xs text-zinc-300 leading-relaxed font-sans">
-              <strong className="text-white">Dhaka Direct-From-Source QC Guarantee (4-Point AQL 1.5).</strong> Sampling completed in 7–12 days; physical fabric, leather hide &amp; 316L hardware swatch kits dispatch globally via DHL Express in 3–4 days to USA, KSA, Bahrain &amp; EU.
+              <strong className="text-white">RAWx Direct-From-Source QC Guarantee (4-Point AQL 1.5).</strong> 220–300 GSM combed cotton unisex drop-shoulder t-shirts &amp; knitwear (<span className="text-[#10b981] font-semibold">Ready to produce 1,000 meters of any fabric in 3 days</span>) and genuine full-grain leather goods with solid brass / 316L–516SS surgical stainless steel hardware (zero synthetic PU).
             </p>
           </div>
 
@@ -571,7 +571,7 @@ export const RequestSpecDrawer: React.FC<RequestSpecDrawerProps> = ({
 
                     <div className="p-2.5 rounded-lg bg-black/40 border border-white/5">
                       <span className="text-[10px] text-slate-400 block uppercase">FOB Port Lead Time</span>
-                      <span className="font-bold text-sky-400 text-sm">
+                      <span className="font-bold text-[#10b981] text-sm">
                         {leadTimeFobDays} Days (CGP Port)
                       </span>
                     </div>
@@ -581,7 +581,7 @@ export const RequestSpecDrawer: React.FC<RequestSpecDrawerProps> = ({
                 {/* Additional Logistics / TechPack Details */}
                 <div className="p-4 rounded-xl bg-[#12151e] border border-white/10 space-y-3">
                   <h4 className="text-xs font-bold text-white uppercase tracking-wider font-mono flex items-center space-x-2">
-                    <Truck className="w-3.5 h-3.5 text-sky-400" />
+                    <Truck className="w-3.5 h-3.5 text-[#e11d48]" />
                     <span>Courier Dispatch &amp; Technical Notes</span>
                   </h4>
 

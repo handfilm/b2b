@@ -49,6 +49,7 @@ export const DualPanelSyncPill: React.FC<DualPanelSyncPillProps> = ({ compact = 
       >
         <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
         <span>
+          <strong className="text-white">RAWx</strong> ·{' '}
           {compact
             ? 'PROD ↔ SANDBOX [VERIFIED]'
             : isVerified

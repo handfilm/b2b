@@ -177,11 +177,11 @@ export const FloatingRightDock: React.FC<FloatingRightDockProps> = ({
               type="button"
               onClick={onOpenAiAssistant}
               className={`w-11 h-10 rounded-xl flex flex-col items-center justify-center transition-colors cursor-pointer border-t border-white/10 pt-1 ${
-                isDark ? 'hover:bg-white/10 text-zinc-400 hover:text-white' : 'hover:bg-slate-100 text-slate-600'
+                isDark ? 'hover:bg-[#e11d48]/15 text-zinc-300 hover:text-[#e11d48]' : 'hover:bg-slate-100 text-slate-700'
               }`}
-              title="RAWx Sourcing Assistant"
+              title="RAWx Bot Sourcing Assistant"
             >
-              <span className="text-[8px] font-mono font-bold uppercase tracking-wider">RAWx</span>
+              <span className="text-[9px] font-mono font-black tracking-wide">RAWx</span>
             </button>
           </div>
         )}

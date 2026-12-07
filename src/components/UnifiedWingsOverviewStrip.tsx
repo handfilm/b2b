@@ -34,14 +34,30 @@ export const UnifiedWingsOverviewStrip: React.FC<UnifiedWingsOverviewStripProps>
       <div className="w-full max-w-[1720px] mx-auto px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 py-6 sm:py-8 space-y-6">
         {/* Top Industrial Positioning Row */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-          <div className="space-y-2 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-[#C9A24B]">
-              <span>HANDS &amp; HEAD × RAWx</span>
-              <span aria-hidden="true" className="text-zinc-600">·</span>
-              <span>b2b.handsandhead.com</span>
-              <span aria-hidden="true" className="text-zinc-600">·</span>
-              <span className={isDark ? 'text-zinc-400' : 'text-slate-500'}>
-                Dhaka Direct Factory Gateway
+          <div className="space-y-2.5 max-w-3xl">
+            {/* Dominant Flagship Hero Lockup: HANDS & HEAD × RAWx */}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+              <div className="inline-flex items-center gap-2 font-black tracking-tight">
+                <span className="inline-block w-2 h-5 bg-[#e11d48] shrink-0" aria-hidden="true" />
+                <span
+                  className={`text-sm sm:text-base uppercase tracking-[0.1em] ${
+                    isDark ? 'text-zinc-200' : 'text-[#0a0a0a]'
+                  }`}
+                >
+                  HANDS &amp; HEAD
+                </span>
+                <span className="text-[#e11d48] text-base sm:text-lg font-black">×</span>
+                <span
+                  className={`text-lg sm:text-xl font-black tracking-tight px-2 py-0.5 border border-[#e11d48] bg-[#e11d48]/15 ${
+                    isDark ? 'text-white' : 'text-[#0a0a0a]'
+                  }`}
+                >
+                  RAWx
+                </span>
+              </div>
+              <span aria-hidden="true" className="text-zinc-600 font-mono text-xs">·</span>
+              <span className="text-xs font-mono text-[#10b981] font-bold">
+                Ready to produce 1,000 meters of any fabric in 3 days
               </span>
             </div>
 
@@ -51,11 +67,11 @@ export const UnifiedWingsOverviewStrip: React.FC<UnifiedWingsOverviewStripProps>
                 isDark ? 'text-white' : 'text-slate-950'
               }`}
             >
-              Unisex Drop-Shoulder T-Shirts &amp; Knitwear (220–300 GSM Combed Cotton) &amp; 500+ Full-Grain Leather Bags &amp; SLGs
+              RAWx Flagship Manufacturing: 220–300 GSM Combed Cotton Drop-Shoulder Tees &amp; Knitwear · Genuine Full-Grain Leather Goods
             </h1>
 
             <p className={`text-sm sm:text-base leading-relaxed max-w-3xl ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
-              Direct Dhaka export volume: 220–300 GSM combed cotton drop-shoulder tees &amp; knitwear (Ready to produce 1,000 meters of any fabric in 3 days) alongside 500+ full-grain leather bags &amp; SLGs (Solid Brass / 316L–516SS hardware, zero synthetic PU), with custom leather outerwear, activewear, and intimates/lingerie as curated visual hooks.
+              Direct Dhaka B2B export volume powered by <strong className={isDark ? 'text-white' : 'text-slate-900'}>RAWx</strong>: 220–300 GSM combed cotton unisex drop-shoulder t-shirts &amp; knitwear (<span className="text-[#10b981] font-semibold">Ready to produce 1,000 meters of any fabric in 3 days</span>) and genuine full-grain leather goods with solid brass / 316L–516SS surgical stainless steel hardware (zero synthetic PU).
             </p>
           </div>
 

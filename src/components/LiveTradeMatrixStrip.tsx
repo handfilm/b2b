@@ -156,26 +156,26 @@ export const LiveTradeMatrixStrip: React.FC<LiveTradeMatrixStripProps> = ({
       <div className="w-full max-w-[1720px] mx-auto px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 py-2 sm:py-2.5">
         {/* Compact Bar with Live Indicator & Functional Status Chips */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-2 pb-1.5 border-b border-inherit">
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#10b981] opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-[#10b981]"></span>
             </span>
             <span
-              className={`text-[11px] font-black uppercase tracking-wider ${
+              className={`text-[11px] font-black tracking-wider ${
                 isDark ? 'text-white' : 'text-slate-900'
               }`}
             >
-              {isBn ? 'লাইভ ট্রেড ম্যাট্রিক্স' : 'Live Trade Matrix'}
+              <span className="text-[#e11d48]">RAWx</span> · {isBn ? 'লাইভ ট্রেড ম্যাট্রিক্স' : 'LIVE TRADE MATRIX'}
             </span>
             <span
               className={`text-[9.5px] font-mono px-2 py-0.2 rounded border ${
                 isDark
-                  ? 'bg-white/5 text-slate-300 border-white/10'
-                  : 'bg-white text-slate-600 border-slate-200'
+                  ? 'bg-white/5 text-[#10b981] border-[#10b981]/30'
+                  : 'bg-white text-emerald-700 border-emerald-200'
               }`}
             >
-              {isBn ? 'ইপিবি কাস্টমস সিঙ্কড' : 'EPB Customs Synced'}
+              {isBn ? '৩ দিনে ১,০০০ মিটার ফেব্রিক' : 'Ready to produce 1,000 meters of any fabric in 3 days'}
             </span>
             {onOpenPipeline && (
               <button

@@ -3,8 +3,8 @@ import { LanguageCode } from '../types';
 export const TRANSLATIONS = {
   EN: {
     // Brand & Ecosystem
-    portalTitle: 'Made in BD',
-    portalSubtitle: 'B2B Global Trade Portal',
+    portalTitle: 'HANDS & HEAD',
+    portalSubtitle: 'HANDS & HEAD × RAWx B2B Portal',
     nexusLive: 'Nexus Live Connected',
     nexusFallback: 'Nexus Fail-Safe Sync',
     ecosystem: 'Ecosystem',
@@ -187,8 +187,8 @@ export const TRANSLATIONS = {
   
   BN: {
     // Brand & Ecosystem
-    portalTitle: 'মেড ইন বিডি',
-    portalSubtitle: 'বি২বি গ্লোবাল ট্রেড পোর্টাল',
+    portalTitle: 'HANDS & HEAD',
+    portalSubtitle: 'HANDS & HEAD × RAWx বি২বি পোর্টাল',
     nexusLive: 'নেক্সাস লাইভ সংযুক্ত',
     nexusFallback: 'নেক্সাস ফেইল-সেফ সিঙ্ক',
     ecosystem: 'ইকোসিস্টেম',

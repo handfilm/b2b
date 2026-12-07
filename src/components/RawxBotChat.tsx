@@ -71,13 +71,14 @@ export const RawxBotChat: React.FC<RawxBotChatProps> = ({
   useEffect(() => {
     if (!activeThreadId) {
       // Default placeholder if launched without an active RFQ
-      const defaultTitle = activeThreadProduct?.title || 'Premium RMG Knits Lot';
-      const defaultQty = activeThreadProduct?.moq || 1000;
+      const defaultTitle =
+        activeThreadProduct?.title || 'RAWx 220–300 GSM Combed Cotton Unisex Drop-Shoulder Tee';
+      const defaultQty = activeThreadProduct?.moq || 120;
       const initialGreeting: RfqThreadMessage = {
         id: 'msg-initial-greeting',
         sender: 'ai',
-        senderName: 'RAWx Trade Agent (Level 1)',
-        content: `Hello, I am the RAWx Trade Agent representing this mill. We have received your RFQ for ${defaultTitle}. Our standard lead time for ${defaultQty.toLocaleString()} pcs is 14-21 days. Do you have a custom TechPack or CAD ready for review?`,
+        senderName: 'RAWx Bot · Trade Agent (L1)',
+        content: `Hello, I am RAWx Bot representing HANDS & HEAD × RAWx direct manufacturing. We received your RFQ for ${defaultTitle} (MOQ ${defaultQty.toLocaleString()} pcs/style · 7–12 day sampling). Core specs: 220–300 GSM combed cotton unisex drop-shoulder t-shirts & knitwear (Ready to produce 1,000 meters of any fabric in 3 days) and genuine full-grain leather goods with solid brass / 316L–516SS surgical stainless steel hardware (zero synthetic PU). Do you have a custom TechPack or CAD ready?`,
         timestamp: new Date().toISOString(),
         isAutomated: true,
       };
@@ -350,18 +351,18 @@ export const RawxBotChat: React.FC<RawxBotChatProps> = ({
               <div className="min-w-0">
                 <div className="flex items-center space-x-1.5">
                   <h3 className="text-xs sm:text-sm font-black text-white truncate tracking-tight">
-                    RAWx Autonomous Trade Agent
+                    HANDS &amp; HEAD <span className="text-[#e11d48]">×</span> RAWx Bot
                   </h3>
                 </div>
                 <div className="flex items-center space-x-1.5 text-[10px] text-slate-400">
                   <span className="flex items-center space-x-1 text-[#10b981] truncate">
                     <Building2 className="w-2.5 h-2.5 shrink-0" />
-                    <span className="truncate max-w-[120px] sm:max-w-[160px]">
-                      {thread?.supplierName || activeThreadProduct?.supplierName || 'Export Mill Direct'}
+                    <span className="truncate max-w-[140px] sm:max-w-[180px]">
+                      {thread?.supplierName || activeThreadProduct?.supplierName || 'RAWx Direct Export Desk'}
                     </span>
                   </span>
                   <span>•</span>
-                  <span className="font-mono text-slate-400 shrink-0">L1 Agent</span>
+                  <span className="font-mono text-slate-400 shrink-0">1,000m / 3 Days</span>
                 </div>
               </div>
             </div>
