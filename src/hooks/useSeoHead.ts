@@ -36,42 +36,42 @@ const DEFAULT_OG_IMAGE =
   'https://b2b.handsandhead.com/RAWx%20Atelier%20Stealth%20Matte%20Technical%20Leather%20Minimalist%20Bomber%20Jacket%20%201.jpg';
 
 const HUB_DEFAULT_META = {
-  title: 'HANDS & HEAD — One Core, Many Worlds. | HandFilm Studio & Direct Dhaka B2B Ecosystem',
+  title: 'HANDS & HEAD — One Core, Many Worlds | Group Authority & Traffic Router',
   description:
-    'HANDS & HEAD ("One Core, Many Worlds.") founded by Rakib Himon in Dhaka: HandFilm Studio WebGL2 AI Video Editor (storyboard.handsandhead.com), Direct B2B Manufacturing (240–300 GSM Streetwear, Custom Leather Jackets, 316L Hardware), and 24 modular venture portals.',
+    'HANDS & HEAD ("One Core, Many Worlds") is the Group Authority & Traffic Router operating RAWx and HANDFILM, with no direct checkout, cart, or support desk on the root domain.',
   keywords:
-    'HANDS AND HEAD, One Core Many Worlds, Rakib Himon, Shaikh Rakibuzzaman Himon, HandFilm Studio, WebGL2 AI Video Editor, Custom Leather Jacket Manufacturer Bangladesh, Heavyweight Streetwear Manufacturer Dhaka, 316L Stainless Hardware, RAWx, Arutemika',
+    'HANDS AND HEAD, One Core Many Worlds, Rakib Himon, HANDFILM, RAWx, Group Authority, Traffic Router, Dhaka B2B Manufacturing',
   canonicalUrl: `${ECOSYSTEM_HOME_URL}/`,
   image: DEFAULT_OG_IMAGE,
 };
 
 const B2B_DEFAULT_META = {
-  title: 'HANDS & HEAD × RAWx | Custom Leather Jacket & Heavyweight Streetwear Manufacturer Bangladesh',
+  title: 'HANDS & HEAD × RAWx | Unisex Drop-Shoulder Tees (220–300 GSM) & 500+ Full-Grain Leather Bags & SLGs',
   description:
-    'Direct-from-source Dhaka B2B manufacturer of 240–300 GSM heavyweight streetwear, bespoke full-grain leather jackets, and 316L stainless steel hardware. MOQ 120 pcs/style, 7–12 day sampling, 3–4 day DHL swatch dispatch to USA, Saudi Arabia, Bahrain & EU.',
+    'Direct Dhaka B2B manufacturing: Unisex Drop-Shoulder T-Shirts & Knitwear (220–300 GSM Combed Cotton) and 500+ Styles of Full-Grain Leather Bags & SLGs (Solid Brass / 316L–516SS Hardware, Zero Synthetic PU). Ready to produce 1,000 meters of any fabric in 3 days.',
   keywords:
-    'Custom Leather Jacket Manufacturer Bangladesh, Heavyweight Streetwear Manufacturer Bangladesh, 300 GSM Boxy Tee Wholesale Dhaka, Low MOQ Clothing Manufacturer Bangladesh, Bespoke Full-Grain Leather Goods OEM, 316L Stainless Steel Hardware Trims, HANDS AND HEAD, RAWx, Arutemika',
+    'Unisex Drop-Shoulder T-Shirts Bangladesh, 220-300 GSM Combed Cotton Knitwear, 500 Full-Grain Leather Bags SLGs, Zero Synthetic PU Leather Exporter, HANDS AND HEAD, RAWx, HANDFILM, Arutemika',
   canonicalUrl: `${B2B_CANONICAL_ORIGIN}/`,
   image: DEFAULT_OG_IMAGE,
 };
 
 const TAB_META_MAP: Record<SeoTabMode, { title: string; description: string; hash: string }> = {
   HOME: {
-    title: 'HANDS & HEAD — One Core, Many Worlds. | Ecosystem Command Hub',
+    title: 'HANDS & HEAD — One Core, Many Worlds | Group Authority & Traffic Router',
     description:
-      'Explore the HANDS & HEAD ecosystem founded by Rakib Himon in Dhaka: HandFilm WebGL2 AI Video Studio, direct-from-source B2B RMG & Leather manufacturing, and 24 connected venture portals.',
+      'Group Authority & Traffic Router for the HANDS & HEAD ecosystem ("One Core, Many Worlds") — no direct checkout, cart, or support desk on the root domain.',
     hash: '#home',
   },
   APPS: {
-    title: 'HANDS & HEAD Apps & 24 Ecosystem Modules | Software, RMG, Leather & Hardware',
+    title: 'HANDS & HEAD Ecosystem Directory | RAWx, HANDFILM & Partner Portals',
     description:
-      'Browse all 24 HANDS & HEAD ecosystem portals including HandFilm Studio, Aural, Bloom, Skyhara, NexOS, RMG Heavyweight Streetwear, RAWx Leather Jackets, Arutemika, and 316L Hardware.',
+      'Traffic router connecting HANDS & HEAD operated portals (RAWx, HANDFILM, b2b.handsandhead.com) and independent real leather exporter partner Arutemika (arutemika.com).',
     hash: '#apps',
   },
   SLIDERS: {
-    title: 'HANDS & HEAD Interactive Showcase Sliders | One Core, Many Worlds.',
+    title: 'HANDS & HEAD Visual Archive | One Core, Many Worlds',
     description:
-      'Visual cinema showcase of HANDS & HEAD software engines, RAWx leather outerwear, 300 GSM heavyweight streetwear, Arutemika leathercraft, and 316L surgical stainless hardware.',
+      'Curated visual archive of 220–300 GSM combed cotton drop-shoulder knitwear, 500+ full-grain leather bags & SLGs, and HANDFILM visual hooks.',
     hash: '#sliders',
   },
 };
@@ -288,12 +288,12 @@ export const ECOSYSTEM_SEO_MODULES: Record<string, EcosystemSeoModule> = {
   arutemika: {
     id: 'arutemika',
     hash: '#arutemika',
-    name: 'Arutemika Japan & Global Leather Atelier',
-    title: 'Arutemika Leather Atelier | Goodyear Welted Boots & Calfskin Bags — HANDS & HEAD',
+    name: 'Arutemika (Independent Real Leather Exporter)',
+    title: 'Arutemika (arutemika.com) | Independent Real Leather Exporter — 500+ Bags & SLGs',
     description:
-      'Hand-lasted 360° Goodyear welted boots, origami calfskin shoulder totes, and full-grain vegetable-tanned briefcases engineered to Tokyo JIS retail standards.',
-    keywords: 'Arutemika Leather Atelier, Goodyear Welted Boots Bangladesh, Origami Calfskin Tote, Japan Wholesale Leathercraft',
-    canonicalUrl: `${ECOSYSTEM_HOME_URL}/#arutemika`,
+      'Arutemika (arutemika.com) is an independent real leather exporter (500+ Full-Grain Leather Bags & SLGs, Solid Brass / 316L–516SS Hardware, Zero Synthetic PU). HANDS & HEAD collaborates strictly as its technology provider.',
+    keywords: 'Arutemika, Independent Real Leather Exporter Bangladesh, 500 Full-Grain Leather Bags SLGs, Zero Synthetic PU',
+    canonicalUrl: 'https://arutemika.com/',
     image: `${B2B_CANONICAL_ORIGIN}/12.%20arutemika.com%20(Japan%20Wholesale%20Atelier)%20.jpg`,
   },
   d2c: {
@@ -433,9 +433,9 @@ export function useSeoHead(options: UseSeoHeadOptions = {}): void {
           resolvedImage = `${B2B_CANONICAL_ORIGIN}${encodeURI(wing.heroImage)}`;
         }
       } else if (cleanPath.startsWith('/catalog')) {
-        resolvedTitle = 'Wholesale Export Catalog (RMG, Leather & 316L Hardware) | HANDS & HEAD × RAWx';
+        resolvedTitle = 'Wholesale Export Catalog (Drop-Shoulder Knits & 500+ Full-Grain Leather Bags) | HANDS & HEAD × RAWx';
         resolvedDescription =
-          'Browse verified Dhaka factory-direct wholesale SKUs across 240–300 GSM heavyweight streetwear, bespoke full-grain leather jackets & bags, and 316L surgical stainless hardware.';
+          'Browse Dhaka factory-direct wholesale SKUs: Unisex Drop-Shoulder T-Shirts & Knitwear (220–300 GSM Combed Cotton) and 500+ Full-Grain Leather Bags & SLGs (Solid Brass / 316L–516SS Hardware, Zero Synthetic PU). Ready to produce 1,000 meters of any fabric in 3 days.';
         resolvedCanonical = `${B2B_CANONICAL_ORIGIN}${cleanPath}`;
       } else if (!isMainHubHost && activeView === 'suppliers') {
         resolvedTitle = '3,105+ Verified Dhaka Export Factories & Tanneries | HANDS & HEAD B2B';

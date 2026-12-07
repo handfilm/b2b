@@ -168,25 +168,25 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
       themeColor: 'rose',
       stats: [
         {
-          label: isBn ? 'ভারী নিটওয়্যার ও ব্ল্যাঙ্ক' : 'Heavyweight RMG Knits',
-          value: isBn ? '২৬০-৩০০ জিএসএম' : '260–300 GSM',
+          label: isBn ? 'ড্রপ-শোল্ডার টি-শার্ট ও নিটওয়্যার' : 'Drop-Shoulder Tees & Knits',
+          value: isBn ? '২২০-৩০০ জিএসএম' : '220–300 GSM',
           desc: isBn
-            ? 'কম্বড কটন, ড্রপ-শোল্ডার স্ট্রিটওয়্যার ও ভিন্টেজ অ্যাসিড-ওয়াশ ব্ল্যাঙ্ক।'
-            : 'Combed cotton, drop-shoulder streetwear silhouettes, and vintage acid-wash blanks.',
+            ? 'কম্বড কটন ইউনিসেক্স ড্রপ-শোল্ডার টি-শার্ট ও ৩ দিনে ১,০০০ মিটার যেকোনো ফেব্রিক উৎপাদন।'
+            : 'Unisex Drop-Shoulder T-Shirts & Knitwear (Combed Cotton). Ready to produce 1,000 meters of any fabric in 3 days.',
         },
         {
-          label: isBn ? 'সাভারের খাঁটি চামড়া ও অ্যাকসেসরিজ' : 'Arutemika Savar Leather',
-          value: isBn ? 'ফুল-গ্রেইন কাউহাইড' : 'Full-Grain Cowhide',
+          label: isBn ? 'আরুতেমিকা চামড়ার ব্যাগ ও এসএলজি' : 'Arutemika 500+ Leather Bags & SLGs',
+          value: isBn ? 'শূন্য সিন্থেটিক পিইউ' : 'Zero Synthetic PU',
           desc: isBn
-            ? 'এক্সিকিউটিভ ব্রিফকেস, ডাফেল ব্যাগ ও ৩১৬এল স্টেইনলেস স্টিল হার্ডওয়্যার।'
-            : 'Executive briefcases, weekender duffles, and 316L stainless steel clasp bracelets.',
+            ? 'স্বাধীন খাঁটি চামড়া রপ্তানিকারক আরুতেমিকা (arutemika.com) · সলিড ব্রাস ও ৩১৬এল-৫১৬এসএস হার্ডওয়্যার।'
+            : 'Independent real leather exporter (arutemika.com) · 500+ full-grain styles with Solid Brass / 316L–516SS hardware.',
         },
         {
-          label: isBn ? 'স্বল্প এমওকিউ ও দ্রুত নমুনা' : 'Low MOQs & Direct FOB',
-          value: isBn ? '৫০ পিস থেকে' : 'MOQ 50 Units',
+          label: isBn ? 'এমওকিউ ও নমুনা সময়সীমা' : 'Hard Export Terms',
+          value: isBn ? 'এমওকিউ ১২০ পিস' : 'MOQ 120 pcs/style',
           desc: isBn
-            ? '$২.৮০ থেকে সরাসরি মিল রেট ও ৭২ ঘণ্টার ডিএইচএল এক্সপ্রেস নমুনা।'
-            : 'Factory wholesale pricing starting at $2.80/pc with 72-hour DHL express dispatch.',
+            ? '৭-১২ দিনে পেইড স্যাম্পল ও ১০০% লিকুইডিটি প্রোটেকশন (অগ্রিম পেমেন্ট শর্তে)।'
+            : 'Sampling in 7–12 days · 100% Liquidity Protection (Paid Sampling & Cleared Advances Only).',
         },
       ],
       actionLabel: isBn ? '৫০,০০০+ পণ্য ব্রাউজ করুন →' : 'Explore 50,000+ SKUs →',

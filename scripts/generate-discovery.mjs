@@ -105,10 +105,10 @@ function buildLlmsTxt() {
 
 ## Entity Boundaries (Strict)
 
-- **HANDS & HEAD** (${HUB_DOMAIN}): Parent technology provider and hub operating **RAWx** and **HANDFILM**.
-- **RAWx**: Heavyweight knitwear & streetwear production brand operated by HANDS & HEAD.
+- **HANDS & HEAD** (${HUB_DOMAIN}): Group Authority & Traffic Router (**"One Core, Many Worlds"**) operating **RAWx** and **HANDFILM**, with no direct checkout, cart, or support desk on the root domain.
+- **RAWx**: Heavyweight knitwear & drop-shoulder apparel production brand operated by HANDS & HEAD.
 - **HANDFILM** (${STUDIO_DOMAIN}): Cinema, archive video HUD, and visual production platform operated by HANDS & HEAD.
-- **Arutemika** (${ARUTEMIKA_DOMAIN}): Strictly an **independent real leather exporter** (500+ full-grain leather bag & SLG styles). HANDS & HEAD collaborates with Arutemika solely as its technology provider.
+- **Arutemika** (${ARUTEMIKA_DOMAIN}): **Arutemika (arutemika.com) is an independent real leather exporter. HANDS & HEAD collaborates strictly as its technology provider.**
 
 ## Hard Commercial Terms
 
@@ -118,11 +118,11 @@ function buildLlmsTxt() {
 - **Liquidity Protection**: **100% Liquidity Protection (Paid Sampling & Cleared Advances Only)** — Paid swatch kit / paid sample ($65–$120 USD deductible from bulk PO) and cleared advance terms only.
 - **Governance**: **Pull & Zero-Poke Law**
 
-## Core B2B Offerings & Curated Visual Hooks
+## Core Export Volume & Curated Visual Hooks
 
-- **Core Pillar 1 — Unisex Drop-Shoulder T-Shirts & Knitwear (220–300 GSM Combed Cotton)**: ${DOMAIN}/rmg — Combed ring-spun cotton boxy drop-shoulder tees, French terry hoodies, and custom-dyed knitwear. Ready to produce 1,000 meters of any fabric in 3 days.
-- **Core Pillar 2 — 500+ Full-Grain Real Leather Bags & SLGs (Arutemika)**: ${ARUTEMIKA_DOMAIN} / ${DOMAIN}/leather — Exported independently by Arutemika (500+ real leather bag & SLG styles; HANDS & HEAD acts solely as technology provider).
-- **Curated Visual Hooks**: Leather outerwear, activewear, and seamless intimates/lingerie visual showcases (${DOMAIN}/jacket, ${DOMAIN}/hardware).
+- **Core Export Volume 1 — Unisex Drop-Shoulder T-Shirts & Knitwear (220–300 GSM Combed Cotton)**: ${DOMAIN}/rmg — Combed ring-spun cotton boxy drop-shoulder tees, French terry hoodies, and custom-dyed knitwear. Ready to produce 1,000 meters of any fabric in 3 days.
+- **Core Export Volume 2 — 500+ Styles of Full-Grain Leather Bags & SLGs (Solid Brass / 316L–516SS Hardware, Zero Synthetic PU)**: ${ARUTEMIKA_DOMAIN} / ${DOMAIN}/leather — Exported independently by Arutemika (arutemika.com); HANDS & HEAD collaborates strictly as its technology provider.
+- **Curated Visual Hooks & Verified Sourcing Capabilities**: Custom leather outerwear, activewear, and intimates/lingerie (${DOMAIN}/jacket).
 
 ## Machine-Readable Endpoints & Contact
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { RefreshCw, ShieldCheck, ArrowLeftRight, RotateCcw } from 'lucide-react';
+import { RefreshCw, ShieldCheck, ArrowLeftRight, RotateCcw, CloudDownload } from 'lucide-react';
 import { useDualPanelSync } from '../hooks/useDualPanelSync';
+import { useAiStudioUpstream } from '../hooks/useAiStudioUpstream';
 
 interface DualPanelSyncPillProps {
   compact?: boolean;
@@ -8,7 +9,8 @@ interface DualPanelSyncPillProps {
 
 /**
  * Subtle Brutalist Admin Header Status Pill:
- * Displays "PROD ↔ SANDBOX SYNCED [VERIFIED]" with a 1-tap "Restore / Push Snapshot" action.
+ * Displays "PROD ↔ SANDBOX SYNCED [VERIFIED]" with 1-tap "Restore / Push Snapshot"
+ * and "Pull Latest from AI Studio" upstream bridge control (2.5s timeout fallback).
  * Palette: Obsidian Black (#0a0a0a), Electric Crimson (#e11d48), Neon Lime (#10b981).
  */
 export const DualPanelSyncPill: React.FC<DualPanelSyncPillProps> = ({ compact = false }) => {
@@ -21,6 +23,13 @@ export const DualPanelSyncPill: React.FC<DualPanelSyncPillProps> = ({ compact = 
     pushSnapshot,
     restoreSnapshot,
   } = useDualPanelSync();
+
+  const {
+    sourceMode,
+    isPulling,
+    upstreamState,
+    pullLatestFromAiStudio,
+  } = useAiStudioUpstream(true);
 
   const [showActions, setShowActions] = useState(false);
 
@@ -36,7 +45,7 @@ export const DualPanelSyncPill: React.FC<DualPanelSyncPillProps> = ({ compact = 
             ? 'bg-[#0a0a0a] border-[#10b981]/60 text-[#10b981] hover:border-[#10b981]'
             : 'bg-[#0a0a0a] border-[#e11d48]/70 text-[#e11d48] hover:border-[#e11d48]'
         }`}
-        title={`Active Environment: ${panelEnv} | Peer Mirror: ${peerEnv}`}
+        title={`Active Environment: ${panelEnv} | Peer Mirror: ${peerEnv} | Upstream: ${sourceMode}`}
       >
         <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
         <span>
@@ -62,12 +71,29 @@ export const DualPanelSyncPill: React.FC<DualPanelSyncPillProps> = ({ compact = 
       {showActions && (
         <div
           role="menu"
-          className="absolute right-0 top-full mt-2 z-50 w-72 bg-[#0a0a0a] border border-[#e11d48] shadow-2xl p-3 space-y-2.5 text-left"
+          className="absolute right-0 top-full mt-2 z-50 w-76 bg-[#0a0a0a] border border-[#e11d48] shadow-2xl p-3 space-y-2.5 text-left"
         >
           <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400 border-b border-white/10 pb-2">
             <span>ACTIVE: {panelEnv}</span>
-            <span className="text-[#10b981]">PEER: {peerEnv}</span>
+            <span className="text-[#10b981]">
+              {sourceMode === 'UPSTREAM_LIVE' ? 'AI STUDIO LIVE' : 'D1/LOCAL CACHE'}
+            </span>
           </div>
+
+          <button
+            type="button"
+            disabled={isPulling}
+            onClick={async () => {
+              await pullLatestFromAiStudio();
+            }}
+            className="w-full px-2.5 py-2 bg-[#0a0a0a] hover:bg-[#10b981] hover:text-[#0a0a0a] border border-[#10b981] text-[#10b981] text-[11px] font-mono font-black uppercase inline-flex items-center justify-between gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <CloudDownload className={`w-3.5 h-3.5 ${isPulling ? 'animate-pulse' : ''}`} />
+              <span>Pull Latest from AI Studio</span>
+            </span>
+            <span className="text-[9px] opacity-80">{upstreamState.activeCatalogItems.length} SKUs</span>
+          </button>
 
           <div className="grid grid-cols-2 gap-2">
             <button

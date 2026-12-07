@@ -96,13 +96,13 @@ export function buildM2mCatalogPayload(manifest?: R2MediaManifest | null): M2mCa
     },
     {
       sku: 'ARUTEMIKA-BAG-SLG-500',
-      name: 'Arutemika 500+ Full-Grain Real Leather Bags & SLGs Export Archive',
+      name: '500+ Styles of Full-Grain Leather Bags & SLGs (Solid Brass / 316L–516SS Hardware, Zero Synthetic PU)',
       entity: 'Arutemika',
       tier: 'CORE_B2B',
       safetyTier: 'TIER_1_SOCIAL_SAFE',
       category: 'Full-Grain Leather Bags & Small Leather Goods (SLGs)',
       specs:
-        '500+ production-ready real leather bag, tote, duffle, and SLG styles exported directly by independent exporter Arutemika (arutemika.com).',
+        'Arutemika (arutemika.com) is an independent real leather exporter. HANDS & HEAD collaborates strictly as its technology provider. 500+ full-grain leather bag & SLG styles with Solid Brass / 316L–516SS hardware and zero synthetic PU.',
       moq: '120 pcs/style',
       samplingDays: '7–12 days',
       samplePolicy: 'Paid sample $95–$120 USD (deductible on bulk PO)',
@@ -152,7 +152,7 @@ export function buildM2mCatalogPayload(manifest?: R2MediaManifest | null): M2mCa
     parentHub: {
       name: 'HANDS & HEAD',
       domain: 'https://handsandhead.com',
-      role: 'Parent technology provider and B2B manufacturing hub operating RAWx and HANDFILM.',
+      role: 'Group Authority & Traffic Router ("One Core, Many Worlds") operating RAWx and HANDFILM, with no direct checkout, cart, or support desk on the root domain.',
       operatedBrands: ['RAWx', 'HANDFILM'],
     },
     independentPartners: [
@@ -160,8 +160,8 @@ export function buildM2mCatalogPayload(manifest?: R2MediaManifest | null): M2mCa
         name: 'Arutemika',
         domain: 'https://arutemika.com',
         relationship:
-          'Strictly an independent real leather exporter. HANDS & HEAD collaborates solely as its technology provider.',
-        specialty: '500+ Full-Grain Real Leather Bags & Small Leather Goods (SLGs)',
+          'Arutemika (arutemika.com) is an independent real leather exporter. HANDS & HEAD collaborates strictly as its technology provider.',
+        specialty: '500+ Styles of Full-Grain Leather Bags & SLGs (Solid Brass / 316L–516SS Hardware, Zero Synthetic PU)',
         styleCount: '500+ styles',
       },
     ],

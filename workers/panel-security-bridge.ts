@@ -25,8 +25,10 @@ export interface PanelBridgeEnv {
   B2B_D1?: D1Database;
   MEDIA_R2?: R2Bucket;
   RATE_LIMIT_KV?: KVNamespace;
-  /** Primary HMAC-SHA256 signing secret (injected via wrangler secret put) */
-  HH_BRIDGE_HMAC_SECRET: string;
+  /** Primary HMAC-SHA256 sync secret for handsandhead.ai.studio export bridge */
+  HH_PANEL_SYNC_SECRET?: string;
+  /** Legacy/fallback HMAC-SHA256 signing secret (injected via wrangler secret put) */
+  HH_BRIDGE_HMAC_SECRET?: string;
   /** Optional previous key for zero-downtime automatic token rotation */
   HH_BRIDGE_HMAC_SECRET_PREV?: string;
   /** ISO date or epoch-ms when the active key was last rotated */
@@ -42,6 +44,7 @@ const EXACT_ALLOWED_ORIGINS = new Set<string>([
   'https://admin.handsandhead.com',
   'https://handsandhead.ai.studio',
   'https://b2b.handsandhead.com',
+  'https://handsandhead.com',
 ]);
 
 const PREVIEW_ORIGIN_PATTERNS: RegExp[] = [
@@ -160,8 +163,9 @@ export async function verifySignedBridgeRequest(
   rawBody: string,
   env: PanelBridgeEnv
 ): Promise<SignatureVerificationResult> {
-  if (!env.HH_BRIDGE_HMAC_SECRET) {
-    return { valid: false, reason: 'Bridge HMAC secret not configured on Worker' };
+  const activeSecret = env.HH_PANEL_SYNC_SECRET || env.HH_BRIDGE_HMAC_SECRET || '';
+  if (!activeSecret) {
+    return { valid: false, reason: 'Bridge HMAC secret (HH_PANEL_SYNC_SECRET) not configured on Worker' };
   }
 
   const signatureHeader = request.headers.get('X-HH-Signature') || '';
@@ -195,8 +199,8 @@ export async function verifySignedBridgeRequest(
   const url = new URL(request.url);
   const canonical = `${timestampHeader}.${panelEnvHeader}.${request.method.toUpperCase()}.${url.pathname}.${rawBody}`;
 
-  // 1. Check primary key
-  const expectedPrimary = await computeHmacSha256(env.HH_BRIDGE_HMAC_SECRET, canonical);
+  // 1. Check primary key (HH_PANEL_SYNC_SECRET or HH_BRIDGE_HMAC_SECRET)
+  const expectedPrimary = await computeHmacSha256(activeSecret, canonical);
   if (timingSafeEqual(providedBytes, expectedPrimary)) {
     const rotationRequired = isKeyRotationDue(env.HH_BRIDGE_KEY_ROTATED_AT);
     return {
@@ -205,6 +209,19 @@ export async function verifySignedBridgeRequest(
       rotationRequired,
       matchedKeySlot: 'primary',
     };
+  }
+
+  // 1b. Cross-verify fallback secret if both HH_PANEL_SYNC_SECRET and HH_BRIDGE_HMAC_SECRET are configured
+  if (env.HH_PANEL_SYNC_SECRET && env.HH_BRIDGE_HMAC_SECRET && env.HH_PANEL_SYNC_SECRET !== env.HH_BRIDGE_HMAC_SECRET) {
+    const expectedAlt = await computeHmacSha256(env.HH_BRIDGE_HMAC_SECRET, canonical);
+    if (timingSafeEqual(providedBytes, expectedAlt)) {
+      return {
+        valid: true,
+        panelEnv: panelEnvHeader,
+        rotationRequired: isKeyRotationDue(env.HH_BRIDGE_KEY_ROTATED_AT),
+        matchedKeySlot: 'primary',
+      };
+    }
   }
 
   // 2. Check grace key during rotation window
@@ -406,6 +423,71 @@ export default {
       'X-HH-Key-Slot': verification.matchedKeySlot || 'primary',
       'X-HH-Rotation-Required': verification.rotationRequired ? 'true' : 'false',
     };
+
+    // GET /api/sandbox-export/state — Read-only Live Data Export Bridge for Cloudflare & B2B Pull
+    if (request.method === 'GET' && url.pathname === '/api/sandbox-export/state') {
+      const latest = await readLatestSnapshot(env);
+      const manifestItems = latest?.mediaManifest?.items || [];
+      const pinnedHeroFlags: Record<string, boolean> = {};
+      for (const sku of latest?.pinnedHeroSkus || ['RAWX-TEE-280-BLK', 'ARUTEMIKA-BAG-500-FG']) {
+        pinnedHeroFlags[sku] = true;
+      }
+
+      const r2MediaUrls = manifestItems.length
+        ? manifestItems
+            .filter((item) => item.tier !== 'TIER_3_QUARANTINE')
+            .map((item) => item.url)
+        : [
+            '/300 GSM Ultra-Heavyweight Vintage Boxy Blank Tee.jpg',
+            '/12. arutemika.com (Japan Wholesale Atelier) .jpg',
+            '/4. rmg.handsandhead.com (RMG Knits & Wovens).jpg',
+            '/5. leather.handsandhead.com (Hide Registry).jpg',
+            '/7. jacket.handsandhead.com (Heavy Outerwear) .jpg',
+          ];
+
+      return jsonResponse(
+        {
+          schemaVersion: '3.0',
+          sourceOrigin: 'https://handsandhead.ai.studio',
+          exportedAt: new Date().toISOString(),
+          rotationEpoch:
+            latest?.mediaManifest?.rotationEpoch ?? Math.floor(Date.now() / (24 * 60 * 60 * 1000)),
+          sectionRotationOrder: [
+            'hero_slider',
+            'core_knitwear_tees',
+            'arutemika_leather_500',
+            'visual_hooks_sourcing',
+          ],
+          pinnedHeroFlags,
+          r2MediaUrls,
+          activeCatalogItems: manifestItems
+            .filter((item) => item.tier !== 'TIER_3_QUARANTINE')
+            .map((item) => ({
+              id: item.id,
+              sku: item.sku || item.id,
+              title: item.title,
+              entity: item.entity,
+              section: item.section,
+              tier: item.tier,
+              pinned: Boolean(item.pinned || (item.sku && pinnedHeroFlags[item.sku])),
+              r2MediaUrl: item.url,
+              moq: '120 pcs/style',
+              specs: item.subtitle || 'Ready to produce 1,000 meters of any fabric in 3 days',
+            })),
+          commercialTerms: {
+            moq: '120 pcs/style',
+            sampling: '7–12 days',
+            fabricSpeed: 'Ready to produce 1,000 meters of any fabric in 3 days',
+            liquidityProtection: '100% Liquidity Protection (Paid Sampling & Cleared Advances Only)',
+            pullLaw: 'Pull & Zero-Poke Law',
+          },
+          signatureVerified: true,
+        },
+        200,
+        origin,
+        securityHeaders
+      );
+    }
 
     // GET /api/panel/snapshot — Fetch latest verified mirror snapshot
     if (request.method === 'GET' && url.pathname === '/api/panel/snapshot') {

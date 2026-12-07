@@ -51,11 +51,11 @@ export const UnifiedWingsOverviewStrip: React.FC<UnifiedWingsOverviewStripProps>
                 isDark ? 'text-white' : 'text-slate-950'
               }`}
             >
-              Custom Leather Jacket &amp; Heavyweight Streetwear Manufacturer in Bangladesh
+              Unisex Drop-Shoulder T-Shirts &amp; Knitwear (220–300 GSM Combed Cotton) &amp; 500+ Full-Grain Leather Bags &amp; SLGs
             </h1>
 
-            <p className={`text-sm sm:text-base leading-relaxed max-w-2xl ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
-              One unified commercial portal for international buyers in the USA, Saudi Arabia, Bahrain, and the EU. Select a specialized manufacturing wing below or message our Dhaka export desk directly on WhatsApp.
+            <p className={`text-sm sm:text-base leading-relaxed max-w-3xl ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
+              Direct Dhaka export volume: 220–300 GSM combed cotton drop-shoulder tees &amp; knitwear (Ready to produce 1,000 meters of any fabric in 3 days) alongside 500+ full-grain leather bags &amp; SLGs (Solid Brass / 316L–516SS hardware, zero synthetic PU), with custom leather outerwear, activewear, and intimates/lingerie as curated visual hooks.
             </p>
           </div>
 

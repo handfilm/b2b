@@ -45,6 +45,7 @@ import { GeoJsonLdHead } from './components/GeoJsonLdHead';
 import { SellerOsMobileControl } from './components/SellerOsMobileControl';
 import { resolveWingFromPath } from './config/wings';
 import { useSeoHead } from './hooks/useSeoHead';
+import { useAiStudioUpstream } from './hooks/useAiStudioUpstream';
 import { initHandsAndHeadTracker } from './services/analytics/handsAndHeadTracker';
 import {
   saveRfqToFirestore,
@@ -192,6 +193,9 @@ const AppContent: React.FC = () => {
     activeWing,
     activeView,
   });
+
+  // Headless Live Upstream Pull from handsandhead.ai.studio (2.5s timeout fallback to local/D1 cache)
+  useAiStudioUpstream(true);
 
   // Multi-Subdomain Dual-Beacon Attribution, Failover Queue & WhatsApp Pre-Order Interceptor
   useEffect(() => {

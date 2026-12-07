@@ -29,6 +29,7 @@ import type {
 } from './types';
 import {
   buildCorsHeaders,
+  computeHmacSha256,
   isOriginAllowed,
   PanelBridgeEnv,
   verifySignedBridgeRequest,
@@ -40,6 +41,7 @@ export interface B2bFeedRouterEnv extends PanelBridgeEnv {
   FIREBASE_PROJECT_ID?: string;
   R2_PUBLIC_BASE_URL?: string;
   ROTATION_INTERVAL_HOURS?: string;
+  AI_STUDIO_UPSTREAM_EXPORT_URL?: string;
 }
 
 export type DynamicSectionKey =
@@ -206,6 +208,78 @@ export function rotateSectionItems(
   return [...pinned, ...rotated];
 }
 
+async function loadUpstreamAiStudioExport(
+  env: B2bFeedRouterEnv
+): Promise<{ items: R2MediaManifestItem[]; pinnedSkus: string[] } | null> {
+  const upstreamUrl =
+    env.AI_STUDIO_UPSTREAM_EXPORT_URL || 'https://handsandhead.ai.studio/api/sandbox-export/state';
+  const secret = env.HH_PANEL_SYNC_SECRET || env.HH_BRIDGE_HMAC_SECRET;
+  if (!secret) return null;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2500);
+  try {
+    const ts = String(Math.floor(Date.now() / 1000));
+    const urlObj = new URL(upstreamUrl);
+    const canonical = `${ts}.PROD.GET.${urlObj.pathname}.`;
+    const sigBytes = await computeHmacSha256(secret, canonical);
+    const sigHex = Array.from(sigBytes)
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+
+    const res = await fetch(upstreamUrl, {
+      method: 'GET',
+      signal: controller.signal,
+      headers: {
+        Accept: 'application/json',
+        'X-HH-Panel-Env': 'PROD',
+        'X-HH-Timestamp': ts,
+        'X-HH-Signature': sigHex,
+      },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      pinnedHeroFlags?: Record<string, boolean>;
+      activeCatalogItems?: Array<{
+        id: string;
+        sku: string;
+        title: string;
+        entity: R2MediaManifestItem['entity'];
+        section: DynamicSectionKey;
+        tier: R2MediaManifestItem['tier'];
+        pinned?: boolean;
+        r2MediaUrl: string;
+        specs?: string;
+      }>;
+    };
+
+    const pinnedSkus = Object.entries(data.pinnedHeroFlags || {})
+      .filter(([, v]) => Boolean(v))
+      .map(([k]) => k);
+
+    const items: R2MediaManifestItem[] = (data.activeCatalogItems || []).map((item) => ({
+      id: item.id,
+      key: item.r2MediaUrl,
+      url: item.r2MediaUrl,
+      mediaType: 'image',
+      tier: item.tier || 'TIER_1_SOCIAL_SAFE',
+      section: item.section || 'core_knitwear_tees',
+      title: item.title,
+      subtitle: item.specs,
+      sku: item.sku,
+      entity: item.entity || 'RAWx',
+      pinned: Boolean(item.pinned),
+      updatedAt: new Date().toISOString(),
+    }));
+
+    return { items, pinnedSkus };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function loadR2Manifest(env: B2bFeedRouterEnv): Promise<R2MediaManifest | null> {
   if (!env.MEDIA_R2) return null;
   try {
@@ -289,18 +363,26 @@ async function buildDynamicSections(
   requestHost: string,
   forceRotate = false
 ): Promise<DynamicSectionsPayload> {
-  const [manifest, d1Pins, rotation] = await Promise.all([
+  const [upstream, manifest, d1Pins, rotation] = await Promise.all([
+    loadUpstreamAiStudioExport(env),
     loadR2Manifest(env),
     loadPinnedSkusFromD1(env),
     loadOrAdvanceRotationState(env, forceRotate),
   ]);
 
+  for (const sku of upstream?.pinnedSkus || []) {
+    d1Pins.add(sku);
+  }
   for (const sku of manifest?.pinnedHeroSkus || []) {
     d1Pins.add(sku);
   }
 
   const editorialUnlocked = isEditorialHostUnlocked(requestHost);
-  const rawItems = manifest?.items?.length ? manifest.items : DEFAULT_FALLBACK_ITEMS;
+  const rawItems = upstream?.items?.length
+    ? upstream.items
+    : manifest?.items?.length
+    ? manifest.items
+    : DEFAULT_FALLBACK_ITEMS;
 
   // Enforce strict TIER_1 / TIER_2 / TIER_3 asset gating
   const gatedItems = rawItems.filter((item) => {

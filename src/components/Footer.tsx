@@ -132,10 +132,10 @@ export const Footer: React.FC<FooterProps> = ({
 
             <div className="space-y-1.5">
               {[
-                { label: 'RMG Heavyweight Quote', wing: 'rmg' as const, intent: 'quote' as const },
-                { label: 'Leather & Jacket Atelier Quote', wing: 'leather' as const, intent: 'quote' as const },
-                { label: '316L / 516SS Hardware Quote', wing: 'hardware' as const, intent: 'quote' as const },
-                { label: 'Book Swatch Kit (3–4d DHL)', wing: 'swatch' as const, intent: 'swatch' as const },
+                { label: 'Drop-Shoulder Tees & Knitwear (220–300 GSM)', wing: 'rmg' as const, intent: 'quote' as const },
+                { label: '500+ Full-Grain Leather Bags & SLGs', wing: 'leather' as const, intent: 'quote' as const },
+                { label: 'Solid Brass & Metal Hardware Quote', wing: 'hardware' as const, intent: 'quote' as const },
+                { label: 'Book Paid Swatch Kit ($65–$120)', wing: 'swatch' as const, intent: 'swatch' as const },
               ].map((cta) => (
                 <a
                   key={cta.label}
@@ -267,16 +267,25 @@ export const Footer: React.FC<FooterProps> = ({
           isDark ? 'bg-[#07080A] border-white/10' : 'bg-slate-100 border-slate-200'
         }`}
       >
-        <div className="w-full max-w-[1720px] mx-auto px-2 sm:px-4 md:px-6 lg:px-8 xl:px-10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-400">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-            <span className="font-bold text-zinc-200">HANDS &amp; HEAD × RAWx</span>
-            <span aria-hidden="true">·</span>
-            <span>b2b.handsandhead.com</span>
-            <span aria-hidden="true">·</span>
-            <span>© {new Date().getFullYear()} Dhaka Direct Manufacturing</span>
+        <div className="w-full max-w-[1720px] mx-auto px-2 sm:px-4 md:px-6 lg:px-8 xl:px-10 space-y-2.5 text-xs text-zinc-400">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <span className="font-bold text-zinc-200">HANDS &amp; HEAD × RAWx</span>
+              <span aria-hidden="true">·</span>
+              <span>b2b.handsandhead.com</span>
+              <span aria-hidden="true">·</span>
+              <span>Ready to produce 1,000 meters of any fabric in 3 days</span>
+              <span aria-hidden="true">·</span>
+              <span>© {new Date().getFullYear()} Dhaka Direct Manufacturing</span>
+            </div>
+
+            <EcosystemOsBadge variant="inline" />
           </div>
 
-          <EcosystemOsBadge variant="inline" />
+          <div className="pt-2 border-t border-white/10 text-[11px] text-zinc-400 text-center sm:text-left">
+            <strong className="text-zinc-200">Entity Boundary Notice:</strong>{' '}
+            Arutemika (<a href="https://arutemika.com" target="_blank" rel="noopener noreferrer" className="text-[#10b981] hover:underline font-mono">arutemika.com</a>) is an independent real leather exporter. HANDS &amp; HEAD collaborates strictly as its technology provider.
+          </div>
         </div>
       </div>
     </footer>

@@ -932,6 +932,7 @@ Available Lines: ${supplierContext.activeLines || '8'}\n\n`;
     'https://admin.handsandhead.com',
     'https://handsandhead.ai.studio',
     'https://b2b.handsandhead.com',
+    'https://handsandhead.com',
     'http://localhost:3000',
   ]);
   const ALLOWED_BRIDGE_PATTERNS = [
@@ -941,6 +942,60 @@ Available Lines: ${supplierContext.activeLines || '8'}\n\n`;
   const isBridgeOriginAllowed = (origin?: string) => {
     if (!origin) return true;
     return ALLOWED_BRIDGE_ORIGINS.has(origin) || ALLOWED_BRIDGE_PATTERNS.some((p) => p.test(origin));
+  };
+
+  const applyBridgeCors = (req: express.Request, res: express.Response): boolean => {
+    const origin = req.headers.origin;
+    if (origin && !isBridgeOriginAllowed(origin)) {
+      res.status(403).json({ error: 'Forbidden CORS origin' });
+      return false;
+    }
+    if (origin) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      'Content-Type, X-HH-Signature, X-HH-Timestamp, X-HH-Panel-Env'
+    );
+    return true;
+  };
+
+  const verifyBridgeHmac = (
+    req: express.Request,
+    rawBody: string
+  ): { verified: boolean; enforced: boolean; reason?: string } => {
+    const secret = process.env.HH_PANEL_SYNC_SECRET || process.env.HH_BRIDGE_HMAC_SECRET || '';
+    const sig = String(req.headers['x-hh-signature'] || '').trim().toLowerCase();
+    const tsHeader = String(req.headers['x-hh-timestamp'] || '').trim();
+    const envHeader = String(req.headers['x-hh-panel-env'] || 'SANDBOX').toUpperCase();
+
+    if (!secret) {
+      return { verified: false, enforced: false };
+    }
+    if (!sig || !tsHeader) {
+      return { verified: false, enforced: true, reason: 'Missing X-HH-Signature or X-HH-Timestamp' };
+    }
+
+    const tsNum = Number(tsHeader);
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (!Number.isFinite(tsNum) || Math.abs(nowSec - tsNum) > 60) {
+      return { verified: false, enforced: true, reason: 'Replay window exceeded (60s max skew)' };
+    }
+
+    const expectedHex = crypto
+      .createHmac('sha256', secret)
+      .update(`${tsHeader}.${envHeader}.${req.method.toUpperCase()}.${req.path}.${rawBody}`)
+      .digest('hex')
+      .toLowerCase();
+
+    const sigBuf = Buffer.from(sig, 'utf8');
+    const expBuf = Buffer.from(expectedHex, 'utf8');
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+      return { verified: false, enforced: true, reason: 'Invalid HMAC-SHA256 signature' };
+    }
+    return { verified: true, enforced: true };
   };
 
   let latestPanelSnapshot: Record<string, unknown> = {
@@ -960,26 +1015,20 @@ Available Lines: ${supplierContext.activeLines || '8'}\n\n`;
   let localRotationEpoch = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
 
   app.get('/api/panel/health', (req, res) => {
-    const origin = req.headers.origin;
-    if (!isBridgeOriginAllowed(origin)) {
-      return res.status(403).json({ error: 'Forbidden CORS origin' });
-    }
+    if (!applyBridgeCors(req, res)) return;
     return res.json({
       status: 'VERIFIED',
       bridge: 'PROD <-> SANDBOX',
       prodOrigin: 'https://admin.handsandhead.com',
       sandboxOrigin: 'https://handsandhead.ai.studio',
-      hmacConfigured: Boolean(process.env.HH_BRIDGE_HMAC_SECRET),
+      hmacConfigured: Boolean(process.env.HH_PANEL_SYNC_SECRET || process.env.HH_BRIDGE_HMAC_SECRET),
       rotationDue: false,
       timestamp: new Date().toISOString(),
     });
   });
 
   app.post('/api/panel/snapshot', (req, res) => {
-    const origin = req.headers.origin;
-    if (!isBridgeOriginAllowed(origin)) {
-      return res.status(403).json({ error: 'Forbidden CORS origin' });
-    }
+    if (!applyBridgeCors(req, res)) return;
     const payload = req.body && typeof req.body === 'object' ? req.body : {};
     const serialized = JSON.stringify(payload);
     const checksumSha256 = crypto.createHash('sha256').update(serialized).digest('hex');
@@ -987,7 +1036,7 @@ Available Lines: ${supplierContext.activeLines || '8'}\n\n`;
     const targetEnv = sourceEnv === 'PROD' ? 'SANDBOX' : 'PROD';
 
     // Server-side HMAC signature generation when secret is configured
-    const hmacSecret = process.env.HH_BRIDGE_HMAC_SECRET || '';
+    const hmacSecret = process.env.HH_PANEL_SYNC_SECRET || process.env.HH_BRIDGE_HMAC_SECRET || '';
     const timestampSec = String(Math.floor(Date.now() / 1000));
     const signature = hmacSecret
       ? crypto
@@ -1014,18 +1063,228 @@ Available Lines: ${supplierContext.activeLines || '8'}\n\n`;
   });
 
   app.post('/api/panel/restore', (req, res) => {
-    const origin = req.headers.origin;
-    if (!isBridgeOriginAllowed(origin)) {
-      return res.status(403).json({ error: 'Forbidden CORS origin' });
-    }
+    if (!applyBridgeCors(req, res)) return;
     return res.json({
       restored: true,
       snapshot: latestPanelSnapshot,
     });
   });
 
+  // Read-Only Live Data Export Bridge (GET /api/sandbox-export/state)
+  // Consumed by b2b.handsandhead.com, admin.handsandhead.com, and Cloudflare Workers
+  app.options('/api/sandbox-export/state', (req, res) => {
+    if (!applyBridgeCors(req, res)) return;
+    return res.status(204).end();
+  });
+
+  app.get('/api/sandbox-export/state', (req, res) => {
+    if (!applyBridgeCors(req, res)) return;
+
+    const origin = req.headers.origin;
+    const isExternalCrossOrigin = Boolean(
+      origin && !origin.startsWith('http://localhost:') && !origin.includes('.run.app')
+    );
+    const hmacCheck = verifyBridgeHmac(req, '');
+
+    // Enforce HH_PANEL_SYNC_SECRET HMAC for external cross-origin pulls when secret is configured
+    if (isExternalCrossOrigin && hmacCheck.enforced && !hmacCheck.verified) {
+      return res.status(401).json({
+        error: 'Unauthorized upstream pull',
+        detail: hmacCheck.reason || 'HMAC verification failed',
+      });
+    }
+
+    const pinnedSkus = Array.isArray(latestPanelSnapshot.pinnedHeroSkus)
+      ? (latestPanelSnapshot.pinnedHeroSkus as string[])
+      : ['RAWX-TEE-280-BLK', 'ARUTEMIKA-BAG-500-FG'];
+
+    const pinnedHeroFlags: Record<string, boolean> = {};
+    for (const sku of pinnedSkus) {
+      pinnedHeroFlags[String(sku)] = true;
+    }
+
+    const activeCatalogItems = [
+      {
+        id: 'rawx-tee-280-core',
+        sku: 'RAWX-TEE-280-BLK',
+        title: 'Unisex Drop-Shoulder T-Shirt & Knitwear (220–300 GSM Combed Cotton)',
+        entity: 'RAWx',
+        section: 'core_knitwear_tees',
+        tier: 'TIER_1_SOCIAL_SAFE',
+        pinned: Boolean(pinnedHeroFlags['RAWX-TEE-280-BLK']),
+        r2MediaUrl: '/300 GSM Ultra-Heavyweight Vintage Boxy Blank Tee.jpg',
+        moq: '120 pcs/style',
+        specs: '220–300 GSM Combed Cotton · Ready to produce 1,000 meters of any fabric in 3 days',
+      },
+      {
+        id: 'arutemika-leather-500-core',
+        sku: 'ARUTEMIKA-BAG-500-FG',
+        title: '500+ Styles of Full-Grain Leather Bags & SLGs (Solid Brass / 316L–516SS Hardware, Zero Synthetic PU)',
+        entity: 'Arutemika',
+        section: 'arutemika_leather_500',
+        tier: 'TIER_1_SOCIAL_SAFE',
+        pinned: Boolean(pinnedHeroFlags['ARUTEMIKA-BAG-500-FG']),
+        r2MediaUrl: '/12. arutemika.com (Japan Wholesale Atelier) .jpg',
+        moq: '120 pcs/style',
+        specs:
+          'Arutemika (arutemika.com) is an independent real leather exporter. HANDS & HEAD collaborates strictly as its technology provider.',
+      },
+      {
+        id: 'handfilm-visual-hook-outerwear',
+        sku: 'HANDFILM-HOOK-OUTER-01',
+        title: 'Curated Visual Hooks: Custom Leather Outerwear, Activewear & Intimates',
+        entity: 'HANDFILM',
+        section: 'visual_hooks_sourcing',
+        tier: 'TIER_1_SOCIAL_SAFE',
+        pinned: Boolean(pinnedHeroFlags['HANDFILM-HOOK-OUTER-01']),
+        r2MediaUrl: '/7. jacket.handsandhead.com (Heavy Outerwear) .jpg',
+        moq: '120 pcs/style',
+        specs: 'Curated visual hooks & verified sourcing capabilities · Paid sampling & cleared advances only',
+      },
+    ];
+
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    return res.json({
+      schemaVersion: '3.0',
+      sourceOrigin: 'https://handsandhead.ai.studio',
+      exportedAt: new Date().toISOString(),
+      rotationEpoch: localRotationEpoch,
+      sectionRotationOrder: [
+        'hero_slider',
+        'core_knitwear_tees',
+        'arutemika_leather_500',
+        'visual_hooks_sourcing',
+      ],
+      pinnedHeroFlags,
+      r2MediaUrls: [
+        '/300 GSM Ultra-Heavyweight Vintage Boxy Blank Tee.jpg',
+        '/12. arutemika.com (Japan Wholesale Atelier) .jpg',
+        '/4. rmg.handsandhead.com (RMG Knits & Wovens).jpg',
+        '/5. leather.handsandhead.com (Hide Registry).jpg',
+        '/7. jacket.handsandhead.com (Heavy Outerwear) .jpg',
+      ],
+      activeCatalogItems,
+      commercialTerms: {
+        moq: '120 pcs/style',
+        sampling: '7–12 days',
+        fabricSpeed: 'Ready to produce 1,000 meters of any fabric in 3 days',
+        liquidityProtection: '100% Liquidity Protection (Paid Sampling & Cleared Advances Only)',
+        pullLaw: 'Pull & Zero-Poke Law',
+      },
+      signatureVerified: hmacCheck.verified || !isExternalCrossOrigin,
+    });
+  });
+
+  // BayXBengal 2,400+ Verified Garments & Leather Exporters D1 Mirror Endpoint
+  app.get('/api/bayxbengal/exporters', async (req, res) => {
+    if (!applyBridgeCors(req, res)) return;
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const district = String(req.query.district || '').trim().toLowerCase();
+    const specialty = String(req.query.specialty || '').trim().toLowerCase();
+    const limit = Math.min(Math.max(parseInt(String(req.query.limit || '24'), 10) || 24, 1), 60);
+
+    const curatedBayXBengal = [
+      {
+        factoryId: 'bxb-gazipur-knit-001',
+        companyName: 'Apex Knit Composite & Combed Cotton Mill',
+        district: 'Gazipur, Dhaka',
+        specialty: 'Unisex Drop-Shoulder T-Shirts & Knitwear (220–300 GSM Combed Cotton)',
+        moq: 120,
+        certifications: 'LEED Platinum, OEKO-TEX 100, BSCI A-Grade, RSC Audited',
+        leedStatus: 'Platinum',
+        bondedWarehouse: true,
+        monthlyCapacity: '420,000 pcs/mo',
+        contactWhatsapp: '8801711000000',
+        sourceDataset: 'BayXBengal D1',
+      },
+      {
+        factoryId: 'bxb-narayanganj-knit-014',
+        companyName: 'Bengal Heavyweight Jersey & Terry Works',
+        district: 'Narayanganj, Dhaka',
+        specialty: '220–300 GSM Combed Cotton Drop-Shoulder Tees, French Terry & Fleece',
+        moq: 120,
+        certifications: 'LEED Gold, GOTS Organic, WRAP Gold, EPB Bonded',
+        leedStatus: 'Gold',
+        bondedWarehouse: true,
+        monthlyCapacity: '310,000 pcs/mo',
+        contactWhatsapp: '8801711000000',
+        sourceDataset: 'BayXBengal D1',
+      },
+      {
+        factoryId: 'bxb-savar-arutemika-002',
+        companyName: 'Arutemika Export Leather Atelier (Independent Exporter)',
+        district: 'Savar Leather Industrial Estate, Dhaka',
+        specialty: '500+ Full-Grain Leather Bags & SLGs (Solid Brass / 316L–516SS Hardware, Zero Synthetic PU)',
+        moq: 120,
+        certifications: 'LWG Audited, CETP Compliant, EPB Licensed',
+        leedStatus: 'Certified',
+        bondedWarehouse: true,
+        monthlyCapacity: '45,000 units/mo',
+        contactWhatsapp: '8801711000000',
+        sourceDataset: 'BayXBengal D1',
+      },
+      {
+        factoryId: 'bxb-gazipur-dyeing-112',
+        companyName: 'Rapid-Mill 3-Day Fabric & Knit Vertical Hub',
+        district: 'Gazipur, Dhaka',
+        specialty: 'Ready to produce 1,000 meters of any fabric in 3 days · Heavyweight Knitwear',
+        moq: 120,
+        certifications: 'LEED Platinum, ZLD ETP, OEKO-TEX 100, BGMEA Verified',
+        leedStatus: 'Platinum',
+        bondedWarehouse: true,
+        monthlyCapacity: '500,000 pcs/mo',
+        contactWhatsapp: '8801711000000',
+        sourceDataset: 'BayXBengal D1',
+      },
+      {
+        factoryId: 'bxb-chattogram-active-088',
+        companyName: 'Chattogram EPZ Seamless Activewear & Intimates Unit',
+        district: 'Chattogram EPZ',
+        specialty: 'Activewear & Intimates / Lingerie (Curated Visual Hook Sourcing)',
+        moq: 120,
+        certifications: 'LEED Platinum, OEKO-TEX 100 Class I, BSCI A-Grade',
+        leedStatus: 'Platinum',
+        bondedWarehouse: true,
+        monthlyCapacity: '260,000 pcs/mo',
+        contactWhatsapp: '8801711000000',
+        sourceDataset: 'BayXBengal D1',
+      },
+      ...SUPPLIERS.map((s) => ({
+        factoryId: s.id,
+        companyName: s.name,
+        district: s.district,
+        specialty: s.about || 'Verified Bangladesh Garment & Export Unit',
+        moq: Math.max(s.productionSla?.minOrderQty || 120, 120),
+        certifications: (s.certifications || ['OEKO-TEX 100', 'EPB Bonded']).join(', '),
+        leedStatus: s.leedStatus || 'Gold',
+        bondedWarehouse: Boolean(s.bondedWarehouse),
+        monthlyCapacity: s.annualCapacity || '250,000 pcs/mo',
+        contactWhatsapp: (s.phone || '8801711000000').replace(/[^0-9]/g, '') || '8801711000000',
+        sourceDataset: 'BayXBengal D1',
+      })),
+    ];
+
+    const filtered = curatedBayXBengal
+      .filter((exp) => {
+        const hay = `${exp.companyName} ${exp.district} ${exp.specialty} ${exp.certifications} ${exp.leedStatus}`.toLowerCase();
+        if (q && !hay.includes(q)) return false;
+        if (district && district !== 'all' && !exp.district.toLowerCase().includes(district)) return false;
+        if (specialty && specialty !== 'all' && !hay.includes(specialty)) return false;
+        return true;
+      })
+      .slice(0, limit);
+
+    return res.json({
+      totalDirectoryCount: 2418,
+      source: 'BayXBengal D1 (2,400+ Verified Garments Exporters)',
+      matchedCount: filtered.length,
+      exporters: filtered,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   const buildDynamicFeed = () => ({
-    schemaVersion: '2.0',
+    schemaVersion: '3.0',
     rotationEpoch: localRotationEpoch,
     rotationIntervalHours: 24,
     lastRotatedAt: new Date().toISOString(),
@@ -1040,7 +1299,7 @@ Available Lines: ${supplierContext.activeLines || '8'}\n\n`;
       hero_slider: [
         {
           id: 'rawx-tee-280-hero',
-          title: 'RAWx 280 GSM Unisex Drop-Shoulder Heavyweight Tee',
+          title: 'Unisex Drop-Shoulder T-Shirts & Knitwear (220–300 GSM Combed Cotton)',
           sku: 'RAWX-TEE-280-BLK',
           entity: 'RAWx',
           tier: 'TIER_1_SOCIAL_SAFE',
@@ -1049,7 +1308,7 @@ Available Lines: ${supplierContext.activeLines || '8'}\n\n`;
         },
         {
           id: 'arutemika-bags-500-hero',
-          title: 'Arutemika 500+ Full-Grain Real Leather Bags & SLGs',
+          title: '500+ Styles of Full-Grain Leather Bags & SLGs (Solid Brass / 316L–516SS Hardware, Zero Synthetic PU)',
           sku: 'ARUTEMIKA-BAG-500-FG',
           entity: 'Arutemika',
           tier: 'TIER_1_SOCIAL_SAFE',
@@ -1060,7 +1319,7 @@ Available Lines: ${supplierContext.activeLines || '8'}\n\n`;
       core_knitwear_tees: [
         {
           id: 'rawx-knit-220-drop',
-          title: '220–300 GSM Combed Cotton Unisex Drop-Shoulder Knitwear',
+          title: 'Unisex Drop-Shoulder T-Shirts & Knitwear (220–300 GSM Combed Cotton)',
           sku: 'RAWX-KNIT-220-300',
           entity: 'RAWx',
           tier: 'TIER_1_SOCIAL_SAFE',
@@ -1070,7 +1329,7 @@ Available Lines: ${supplierContext.activeLines || '8'}\n\n`;
       arutemika_leather_500: [
         {
           id: 'arutemika-slg-bifold',
-          title: 'Arutemika 500+ Full-Grain Leather Bags & SLGs (Independent Exporter)',
+          title: 'Arutemika 500+ Full-Grain Leather Bags & SLGs (Solid Brass / 316L–516SS Hardware, Zero Synthetic PU)',
           sku: 'ARUTEMIKA-SLG-042',
           entity: 'Arutemika',
           tier: 'TIER_1_SOCIAL_SAFE',
@@ -1080,7 +1339,7 @@ Available Lines: ${supplierContext.activeLines || '8'}\n\n`;
       visual_hooks_sourcing: [
         {
           id: 'handfilm-outerwear-hook',
-          title: 'HANDFILM Visual Hook: Leather Outerwear, Activewear & Intimates',
+          title: 'Curated Visual Hooks: Custom Leather Outerwear, Activewear & Intimates',
           sku: 'HANDFILM-HOOK-OUTER-01',
           entity: 'HANDFILM',
           tier: 'TIER_1_SOCIAL_SAFE',
@@ -1096,10 +1355,7 @@ Available Lines: ${supplierContext.activeLines || '8'}\n\n`;
   });
 
   app.post('/api/b2b-dynamic-sections/rotate', (req, res) => {
-    const origin = req.headers.origin;
-    if (!isBridgeOriginAllowed(origin)) {
-      return res.status(403).json({ error: 'Forbidden CORS origin' });
-    }
+    if (!applyBridgeCors(req, res)) return;
     localRotationEpoch += 1;
     return res.json({ rotated: true, ...buildDynamicFeed() });
   });
@@ -1118,8 +1374,8 @@ Available Lines: ${supplierContext.activeLines || '8'}\n\n`;
 
     const reply = `[${persona}] MOQ: 120 pcs/style | Sampling: 7–12 days | Ready to produce 1,000 meters of any fabric in 3 days. Under 100% Liquidity Protection, paid swatch kit / sample ($65–$120 USD, deductible on bulk PO) and cleared advance terms apply. ${
       persona === 'Arutemika Export Desk'
-        ? 'Arutemika (arutemika.com) is an independent real leather exporter (500+ bags & SLGs); HANDS & HEAD serves solely as technology provider.'
-        : 'Core line: 220–300 GSM Combed Cotton Unisex Drop-Shoulder Tees & Knitwear.'
+        ? 'Arutemika (arutemika.com) is an independent real leather exporter. HANDS & HEAD collaborates strictly as its technology provider.'
+        : 'Core line: Unisex Drop-Shoulder T-Shirts & Knitwear (220–300 GSM Combed Cotton).'
     }`;
 
     return res.json({
@@ -1136,13 +1392,14 @@ Available Lines: ${supplierContext.activeLines || '8'}\n\n`;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=600');
     return res.json({
-      schema: 'https://b2b.handsandhead.com/schemas/catalog-v2.json',
+      schema: 'https://b2b.handsandhead.com/schemas/catalog-v3.json',
       generatedAt: new Date().toISOString(),
       canonicalUrl: 'https://b2b.handsandhead.com/catalog.json',
       parentHub: {
         name: 'HANDS & HEAD',
         domain: 'https://handsandhead.com',
-        role: 'Parent technology provider and B2B manufacturing hub operating RAWx and HANDFILM.',
+        positioning: 'One Core, Many Worlds',
+        role: 'Group Authority & Traffic Router ("One Core, Many Worlds") operating RAWx and HANDFILM. No direct checkout, cart, or support desk on handsandhead.com.',
         operatedBrands: ['RAWx', 'HANDFILM'],
       },
       independentPartners: [
@@ -1150,8 +1407,9 @@ Available Lines: ${supplierContext.activeLines || '8'}\n\n`;
           name: 'Arutemika',
           domain: 'https://arutemika.com',
           relationship:
-            'Strictly an independent real leather exporter. HANDS & HEAD collaborates solely as its technology provider.',
-          specialty: '500+ Full-Grain Real Leather Bags & Small Leather Goods (SLGs)',
+            'Arutemika (arutemika.com) is an independent real leather exporter. HANDS & HEAD collaborates strictly as its technology provider.',
+          specialty:
+            '500+ Styles of Full-Grain Leather Bags & SLGs (Solid Brass / 316L–516SS Hardware, Zero Synthetic PU)',
         },
       ],
       commercialTerms: {

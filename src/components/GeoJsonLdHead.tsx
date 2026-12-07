@@ -9,10 +9,11 @@ const GEO_JSON_LD_GRAPH = {
       '@type': 'Organization',
       '@id': 'https://handsandhead.com/#organization',
       name: 'HANDS & HEAD',
+      slogan: 'One Core, Many Worlds',
       url: 'https://handsandhead.com',
       sameAs: ['https://b2b.handsandhead.com', 'https://handsandhead.ai.studio'],
       description:
-        'Parent technology provider and B2B manufacturing hub operating RAWx and HANDFILM. Ready to produce 1,000 meters of any fabric in 3 days. MOQ: 120 pcs/style. Sampling: 7–12 days. 100% Liquidity Protection (Paid Sampling & Cleared Advances Only).',
+        'Group Authority & Traffic Router ("One Core, Many Worlds") operating RAWx and HANDFILM, with no direct checkout, cart, or support desk on the root domain. Ready to produce 1,000 meters of any fabric in 3 days. MOQ: 120 pcs/style. Sampling: 7–12 days. 100% Liquidity Protection (Paid Sampling & Cleared Advances Only).',
       brand: [
         { '@type': 'Brand', name: 'RAWx' },
         { '@type': 'Brand', name: 'HANDFILM' },
@@ -24,7 +25,7 @@ const GEO_JSON_LD_GRAPH = {
       name: 'Arutemika',
       url: 'https://arutemika.com',
       description:
-        'Independent real leather exporter in Bangladesh specializing in 500+ full-grain leather bag and small leather goods (SLG) styles. HANDS & HEAD collaborates with Arutemika solely as its technology provider.',
+        'Arutemika (arutemika.com) is an independent real leather exporter (500+ styles of full-grain leather bags & SLGs, Solid Brass / 316L–516SS hardware, zero synthetic PU). HANDS & HEAD collaborates strictly as its technology provider.',
     },
     {
       '@type': 'DataCatalog',
@@ -35,11 +36,11 @@ const GEO_JSON_LD_GRAPH = {
     },
     {
       '@type': 'Product',
-      name: 'RAWx Unisex Drop-Shoulder T-Shirts & Knitwear (220–300 GSM Combed Cotton)',
+      name: 'Unisex Drop-Shoulder T-Shirts & Knitwear (220–300 GSM Combed Cotton)',
       brand: { '@type': 'Brand', name: 'RAWx' },
       manufacturer: { '@id': 'https://handsandhead.com/#organization' },
       description:
-        'Core B2B unisex drop-shoulder heavyweight t-shirts and combed cotton knitwear (220–300 GSM). MOQ: 120 pcs/style. Sampling: 7–12 days. Ready to produce 1,000 meters of any fabric in 3 days.',
+        'Core export volume: Unisex Drop-Shoulder T-Shirts & Knitwear (220–300 GSM Combed Cotton). MOQ: 120 pcs/style. Sampling: 7–12 days. Ready to produce 1,000 meters of any fabric in 3 days.',
       offers: {
         '@type': 'AggregateOffer',
         priceCurrency: 'USD',
@@ -54,11 +55,11 @@ const GEO_JSON_LD_GRAPH = {
     },
     {
       '@type': 'Product',
-      name: 'Arutemika 500+ Full-Grain Real Leather Bags & SLGs',
+      name: '500+ Styles of Full-Grain Leather Bags & SLGs (Solid Brass / 316L–516SS Hardware, Zero Synthetic PU)',
       brand: { '@type': 'Brand', name: 'Arutemika' },
       manufacturer: { '@id': 'https://arutemika.com/#organization' },
       description:
-        '500+ full-grain real leather bags and small leather goods (SLGs) manufactured and exported independently by Arutemika (arutemika.com) with HANDS & HEAD serving solely as technology provider.',
+        'Arutemika (arutemika.com) is an independent real leather exporter offering 500+ styles of full-grain leather bags & SLGs with Solid Brass / 316L–516SS hardware and zero synthetic PU. HANDS & HEAD collaborates strictly as its technology provider.',
       offers: {
         '@type': 'AggregateOffer',
         priceCurrency: 'USD',
