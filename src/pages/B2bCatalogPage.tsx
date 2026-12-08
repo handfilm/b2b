@@ -37,6 +37,45 @@ interface B2bCatalogPageProps {
   onAddToCart?: (product: B2bCatalogProduct) => void;
 }
 
+const RESTRICTED_BRAND_CLUB_TERMS = [
+  'adidas',
+  'arsenal',
+  'bayern',
+  'real madrid',
+  'air jordan',
+  'jordan',
+  'cactus jack',
+  'travis scott',
+  'emirates',
+  'qatar airways',
+  'spotify',
+  'highbury',
+  'benq',
+  'telekom',
+];
+
+function isRestrictedBrandOrClubItem(item: B2bCatalogProduct): boolean {
+  const rawTags = (item as unknown as { tags?: string[] | string }).tags;
+  const tagsText = Array.isArray(rawTags) ? rawTags.join(' ') : rawTags || '';
+  const searchable = [
+    item.title,
+    item.brand,
+    tagsText,
+    item.description,
+    item.club,
+    item.frontPrint,
+    item.backPrint,
+    item.category,
+    item.subcategorySlug,
+    item.slug,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  return RESTRICTED_BRAND_CLUB_TERMS.some((term) => searchable.includes(term));
+}
+
 export const B2bCatalogPage: React.FC<B2bCatalogPageProps> = ({
   currentPath,
   onNavigate,
@@ -73,8 +112,10 @@ export const B2bCatalogPage: React.FC<B2bCatalogPageProps> = ({
     // If a product slug is in the URL, open its modal
     if (pathParts.productSlug) {
       const prod = getCatalogProductBySlug(cat, pathParts.productSlug);
-      if (prod) {
+      if (prod && !isRestrictedBrandOrClubItem(prod)) {
         setActiveModalProduct(prod);
+      } else {
+        setActiveModalProduct(null);
       }
     } else {
       setActiveModalProduct(null);
@@ -83,17 +124,19 @@ export const B2bCatalogPage: React.FC<B2bCatalogPageProps> = ({
 
   // Subcategories for current category
   const subcategories = useMemo(() => {
-    return getSubcategoriesForCategory(activeCategorySlug);
+    return getSubcategoriesForCategory(activeCategorySlug).filter(
+      (sub) => !/club/i.test(sub.name || '') && !/club/i.test(sub.slug || '')
+    );
   }, [activeCategorySlug]);
 
-  // Filtered products list
+  // Filtered products list (UI-layer compliance filter excludes copyrighted club/brand items)
   const products = useMemo(() => {
     return getCatalogProducts({
       categorySlug: activeCategorySlug,
       subcategorySlug: activeSubcategorySlug !== 'all' ? activeSubcategorySlug : undefined,
       query: searchQuery,
       sortBy: sortBy === 'featured' ? undefined : sortBy,
-    });
+    }).filter((item) => !isRestrictedBrandOrClubItem(item));
   }, [activeCategorySlug, activeSubcategorySlug, searchQuery, sortBy]);
 
   // Handle top-level category switcher click
@@ -193,11 +236,6 @@ export const B2bCatalogPage: React.FC<B2bCatalogPageProps> = ({
                     }`}
                   >
                     <span>{cat.name}</span>
-                    {cat.slug === 't-shirts' && (
-                      <span className="px-2 py-0.5 rounded-full bg-black/40 text-rose-200 text-xs font-mono font-black">
-                        28 Club Kits
-                      </span>
-                    )}
                   </button>
                 );
               })}
@@ -262,7 +300,7 @@ export const B2bCatalogPage: React.FC<B2bCatalogPageProps> = ({
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Search styles, clubs, fabric GSM, HS code..."
+                placeholder="Search knitwear GSM, denim, jute, leather, HS code..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 rounded-xl bg-black/40 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-hidden focus:border-rose-500 transition-colors"

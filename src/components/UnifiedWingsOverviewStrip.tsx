@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowRight,
   ExternalLink,
@@ -6,6 +6,9 @@ import {
   Plus,
   X,
   ShieldCheck,
+  Layers,
+  Clock,
+  PackageCheck,
 } from 'lucide-react';
 import { WingId, buildWhatsAppUrl } from '../config/wings';
 
@@ -16,6 +19,18 @@ interface UnifiedWingsOverviewStripProps {
   onOpenAiAssistant?: () => void;
   onFilterDivision?: (slug: string) => void;
   theme?: 'dark' | 'light';
+}
+
+interface OemDrawerDetail {
+  categoryCode: string;
+  headline: string;
+  galleryImage: string;
+  fabricSpec: string;
+  constructionSpec: string;
+  hardwareSpec: string;
+  moqWindow: string;
+  samplingWindow: string;
+  deliverables: string[];
 }
 
 interface EditorialShowcaseCard {
@@ -29,12 +44,13 @@ interface EditorialShowcaseCard {
   disclosure?: string;
   entityTag?: 'RAWx' | 'Arutemika' | 'HANDS & HEAD';
   primaryCtaLabel: string;
-  primaryAction: 'nav' | 'rfq' | 'suppliers' | 'ai' | 'division' | 'external';
+  primaryAction: 'nav' | 'rfq' | 'suppliers' | 'ai' | 'division' | 'external' | 'oem-drawer';
   targetPath?: string;
   targetDivision?: string;
   externalUrl?: string;
   wingForWa: WingId | 'swatch';
   waIntent?: 'quote' | 'swatch' | 'sample';
+  oemDetails?: OemDrawerDetail;
 }
 
 const EDITORIAL_ROWS: {
@@ -225,15 +241,29 @@ const EDITORIAL_ROWS: {
         fallbackImage: '/RAWx Crimson Red Performance Activewear 2-Piece Athletic Set  2.jpg',
         entityTag: 'RAWx',
         specs: [
-          '4-way stretch high-compression athletic sets',
-          'Moisture-wicking technical nylon-spandex knit',
-          'Curated visual hook · MOQ 120 pcs/style',
+          '4-way stretch technical knit compression sets',
+          'Seamless gusset & flatlock moisture-wicking finish',
+          'MOQ 120 pcs/style · 7–12 day sampling',
         ],
-        primaryCtaLabel: 'Open Drops',
-        primaryAction: 'nav',
-        targetPath: '/d2c',
+        primaryCtaLabel: 'OEM Specs',
+        primaryAction: 'oem-drawer',
         wingForWa: 'd2c',
         waIntent: 'quote',
+        oemDetails: {
+          categoryCode: 'RAWX-OEM-ACT-01',
+          headline: 'RAWx Activewear — Private Label OEM Spec',
+          galleryImage: '/RAWx Crimson Red Performance Activewear 2-Piece Athletic Set  2.jpg',
+          fabricSpec: '4-way stretch technical knit (240–280 GSM interlock nylon-spandex & matte interlock)',
+          constructionSpec: 'Seamless construction & 4-needle 6-thread flatlock anti-chafe seams',
+          hardwareSpec: 'Full-grain leather & solid brass / 316L hardware trim options for branded capsules',
+          moqWindow: 'MOQ 120 pcs/style (40 pcs per colorway across XS–XXL)',
+          samplingWindow: '7–12 day sampling · 3–4 day DHL fabric swatch kit',
+          deliverables: [
+            'Custom Pantone TCX lab dips & silicone heat-transfer branding',
+            'OEKO-TEX 100 Class I & 4-point Dhaka AQL 1.5 inspection',
+            'Paid sampling deductible upon cleared commercial PO',
+          ],
+        },
       },
       {
         id: 'row3-rawx-intimates',
@@ -244,16 +274,29 @@ const EDITORIAL_ROWS: {
         fallbackImage: '/RAWx Crimson Red Performance Activewear 2-Piece Athletic Set 1.jpg',
         entityTag: 'RAWx',
         specs: [
-          'Seamless intimates & sculpted lingerie sets',
-          'Bonded micro-modal & OEKO-TEX Class I trims',
-          'Curated visual hook · Private label OEM',
+          'Seamless construction & bonded micro-modal',
+          '4-way stretch technical knit · Hypoallergenic trims',
+          'MOQ 120 pcs/style · 7–12 day sampling',
         ],
-        primaryCtaLabel: 'View Capability',
-        primaryAction: 'division',
-        targetDivision: 'lingerie-intimates',
-        targetPath: '/d2c',
+        primaryCtaLabel: 'OEM Specs',
+        primaryAction: 'oem-drawer',
         wingForWa: 'd2c',
         waIntent: 'quote',
+        oemDetails: {
+          categoryCode: 'RAWX-OEM-INT-02',
+          headline: 'RAWx Intimates / Lingerie — Private Label OEM Spec',
+          galleryImage: '/RAWx Crimson Red Performance Activewear 2-Piece Athletic Set 1.jpg',
+          fabricSpec: '4-way stretch technical knit, micro-modal & breathable power-mesh',
+          constructionSpec: 'Seamless Santoni circular knit & ultrasonic bonded edge construction',
+          hardwareSpec: 'Nickel-free 316L surgical steel adjusters & custom solid brass clasps',
+          moqWindow: 'MOQ 120 pcs/style (40 pcs per colorway)',
+          samplingWindow: '7–12 day sampling · Confidential NDA TechPack studio',
+          deliverables: [
+            'OEKO-TEX Standard 100 skin-safe dye certification',
+            'Custom Jacquard elastic waistbands & retail box packaging',
+            'Chattogram FOB sea cargo or DAC air express dispatch',
+          ],
+        },
       },
       {
         id: 'row3-rawx-harnesses',
@@ -264,15 +307,30 @@ const EDITORIAL_ROWS: {
         fallbackImage: '/Rapid Turnaround Edition • Heavy Structural Latigo Harness Suspender System with Solid Brass Trigger Snaps.jpg',
         entityTag: 'RAWx',
         specs: [
-          'Structural Latigo harnesses & tactical streetwear',
-          'Heavy webbing, solid brass snaps & boxed tees',
-          'Curated visual hook · Rapid capsule drops',
+          'Full-grain leather & solid brass / 316L hardware',
+          '280–300 GSM heavyweight streetwear pairings',
+          'MOQ 120 pcs/style · 7–12 day sampling',
         ],
-        primaryCtaLabel: 'Explore Drops',
-        primaryAction: 'nav',
-        targetPath: '/d2c',
+        primaryCtaLabel: 'OEM Specs',
+        primaryAction: 'oem-drawer',
         wingForWa: 'd2c',
         waIntent: 'quote',
+        oemDetails: {
+          categoryCode: 'RAWX-OEM-STR-03',
+          headline: 'RAWx Streetwear & Harnesses — Private Label OEM Spec',
+          galleryImage:
+            '/Rapid Turnaround Edition • Heavy Structural Latigo Harness Suspender System with Solid Brass Trigger Snaps.jpg',
+          fabricSpec: '4-way stretch technical knit linings paired with 260–300 GSM heavyweight cotton fleece & jersey',
+          constructionSpec: 'Reinforced saddlery box-stitching, bar-tack stress joints & seamless rib collars',
+          hardwareSpec: 'Full-grain leather & solid brass / 316L hardware (trigger snaps, D-rings, CNC shackles)',
+          moqWindow: 'MOQ 120 pcs/style (custom logo stamp tooling included)',
+          samplingWindow: '7–12 day sampling · Savar leather & Dhaka RMG dual line',
+          deliverables: [
+            'Full-grain Latigo & bridle leather straps — zero synthetic PU',
+            'PVD Matte Black, Raw Brushed Brass, or Mirror 316L finishes',
+            'Laser engraved brand plates & serialized hangtags',
+          ],
+        },
       },
       {
         id: 'row3-editorial-lookbook',
@@ -283,15 +341,29 @@ const EDITORIAL_ROWS: {
         fallbackImage: '/RAWx Junior Runway Lookbook — Signature Red Logo Tee 2.jpg',
         entityTag: 'RAWx',
         specs: [
-          'Runway capsule styling & brand campaign references',
-          'Full-look outerwear, denim & heavyweight blanks',
-          'Curated visual hook · Instant AI factory match',
+          'Complete runway capsule & private-label archive',
+          '4-way stretch knits, seamless fits & leather trims',
+          'MOQ 120 pcs/style · 7–12 day sampling',
         ],
-        primaryCtaLabel: 'AI Match',
-        primaryAction: 'ai',
-        targetPath: '/d2c',
+        primaryCtaLabel: 'Lookbook Drawer',
+        primaryAction: 'oem-drawer',
         wingForWa: 'd2c',
         waIntent: 'quote',
+        oemDetails: {
+          categoryCode: 'RAWX-OEM-LKB-04',
+          headline: 'RAWx Editorial Lookbook — Capsule Manufacturing Spec',
+          galleryImage: '/RAWx Junior Runway Lookbook — Signature Red Logo Tee 2.jpg',
+          fabricSpec: '4-way stretch technical knit & 220–300 GSM combed ring-spun cotton (1,000m in 3 days)',
+          constructionSpec: 'Seamless construction accents & dropped architectural shoulder pattern grading',
+          hardwareSpec: 'Full-grain leather & solid brass / 316L hardware across outerwear & accessory capsules',
+          moqWindow: 'MOQ 120 pcs/style across seasonal private-label drops',
+          samplingWindow: '7–12 day sampling · Complete multi-piece proto pack',
+          deliverables: [
+            'Full-capsule TechPack grading from S–XXL with fit comments',
+            'Custom woven neck labels, barcode polybags & rigid lookbook cartons',
+            'Direct Dhaka export consolidation for USA, EU, GCC & Japan',
+          ],
+        },
       },
     ],
   },
@@ -308,9 +380,25 @@ export const UnifiedWingsOverviewStrip: React.FC<UnifiedWingsOverviewStripProps>
   const isDark = theme === 'dark';
   const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
   const [hiddenCardIds, setHiddenCardIds] = useState<Record<string, boolean>>({});
+  const [activeOemCard, setActiveOemCard] = useState<EditorialShowcaseCard | null>(null);
   const swatchWaUrl = buildWhatsAppUrl({ wing: 'swatch', intent: 'swatch' });
 
+  useEffect(() => {
+    if (!activeOemCard) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveOemCard(null);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [activeOemCard]);
+
   const handlePrimaryAction = (card: EditorialShowcaseCard) => {
+    if (card.row === '03' || card.primaryAction === 'oem-drawer') {
+      setActiveOemCard(card);
+      return;
+    }
     if (card.primaryAction === 'external' && card.externalUrl) {
       window.open(card.externalUrl, '_blank', 'noopener,noreferrer');
       return;
@@ -434,13 +522,14 @@ export const UnifiedWingsOverviewStrip: React.FC<UnifiedWingsOverviewStripProps>
                     </h2>
                   </div>
                   <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-widest text-zinc-500">
-                    Hover or Tap Specs
+                    {row.id === '03' ? 'Click for In-App OEM Spec Drawer' : 'Hover or Tap Specs'}
                   </span>
                 </div>
 
                 {/* 4-Column 4:5 Card Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                   {visibleCards.map((card) => {
+                    const isRow3 = card.row === '03';
                     const isExpanded = expandedCardId === card.id;
                     const waUrl = buildWhatsAppUrl({
                       wing: card.wingForWa,
@@ -452,9 +541,13 @@ export const UnifiedWingsOverviewStrip: React.FC<UnifiedWingsOverviewStripProps>
                       <article
                         key={card.id}
                         id={`editorial-card-${card.id}`}
-                        onClick={() =>
-                          setExpandedCardId((prev) => (prev === card.id ? null : card.id))
-                        }
+                        onClick={() => {
+                          if (isRow3) {
+                            setActiveOemCard(card);
+                          } else {
+                            setExpandedCardId((prev) => (prev === card.id ? null : card.id));
+                          }
+                        }}
                         className={`group relative aspect-[4/5] w-full overflow-hidden rounded-xl border cursor-pointer select-none bg-[#0a0a0a] transition-colors ${
                           isExpanded
                             ? 'border-[#10b981]'
@@ -491,10 +584,14 @@ export const UnifiedWingsOverviewStrip: React.FC<UnifiedWingsOverviewStripProps>
                         {/* Mobile Tap Hint */}
                         <button
                           type="button"
-                          aria-label={`Inspect ${card.title} specs`}
+                          aria-label={isRow3 ? `Open ${card.title} OEM Drawer` : `Inspect ${card.title} specs`}
                           onClick={(e) => {
                             e.stopPropagation();
-                            setExpandedCardId((prev) => (prev === card.id ? null : card.id));
+                            if (isRow3) {
+                              setActiveOemCard(card);
+                            } else {
+                              setExpandedCardId((prev) => (prev === card.id ? null : card.id));
+                            }
                           }}
                           className={`md:hidden absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full bg-[#0a0a0a]/85 border border-white/25 text-white flex items-center justify-center transition-opacity ${
                             isExpanded ? 'opacity-0 pointer-events-none' : 'opacity-100'
@@ -521,7 +618,13 @@ export const UnifiedWingsOverviewStrip: React.FC<UnifiedWingsOverviewStripProps>
 
                         {/* Hover (Desktop) & Tap-to-Expand (Mobile) Specs + CTA Overlay */}
                         <div
-                          onClick={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            if (isRow3) {
+                              setActiveOemCard(card);
+                            } else {
+                              e.stopPropagation();
+                            }
+                          }}
                           className={`absolute inset-0 z-30 p-3 sm:p-4 bg-[#0a0a0a]/95 backdrop-blur-md flex flex-col justify-between transition-all duration-200 ${
                             isExpanded
                               ? 'opacity-100 pointer-events-auto'
@@ -553,7 +656,10 @@ export const UnifiedWingsOverviewStrip: React.FC<UnifiedWingsOverviewStripProps>
                               <button
                                 type="button"
                                 aria-label="Close card details"
-                                onClick={() => setExpandedCardId(null)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setExpandedCardId(null);
+                                }}
                                 className="md:hidden w-8 h-8 border border-white/20 bg-black text-white flex items-center justify-center shrink-0"
                               >
                                 <X className="w-4 h-4" />
@@ -591,7 +697,10 @@ export const UnifiedWingsOverviewStrip: React.FC<UnifiedWingsOverviewStripProps>
                           <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/15">
                             <button
                               type="button"
-                              onClick={() => handlePrimaryAction(card)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handlePrimaryAction(card);
+                              }}
                               className="min-h-[38px] px-2.5 py-1.5 bg-white hover:bg-[#10b981] text-[#0a0a0a] font-mono text-[10.5px] font-black uppercase tracking-wider inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
                             >
                               <span className="truncate">{card.primaryCtaLabel}</span>
@@ -606,6 +715,7 @@ export const UnifiedWingsOverviewStrip: React.FC<UnifiedWingsOverviewStripProps>
                               href={waUrl}
                               target="_blank"
                               rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
                               className="min-h-[38px] px-2.5 py-1.5 bg-[#e11d48] hover:bg-[#ff1e42] text-white font-mono text-[10.5px] font-black uppercase tracking-wider inline-flex items-center justify-center gap-1 transition-colors"
                             >
                               <MessageCircle className="w-3 h-3 shrink-0" />
@@ -622,6 +732,186 @@ export const UnifiedWingsOverviewStrip: React.FC<UnifiedWingsOverviewStripProps>
           })}
         </div>
       </div>
+
+      {/* IN-APP BRUTALIST OEM SPEC & LOOKBOOK DRAWER (Row 03 Visual Hooks — Zero External Bounce) */}
+      {activeOemCard && activeOemCard.oemDetails && (
+        <div
+          id="row3-oem-spec-drawer-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="oem-drawer-title"
+          className="fixed inset-0 z-[95] flex justify-end bg-black/80 backdrop-blur-xs"
+          onClick={() => setActiveOemCard(null)}
+        >
+          <aside
+            id="row3-oem-spec-drawer"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl h-full bg-[#0a0a0a] border-l-2 border-[#e11d48] text-white flex flex-col overflow-hidden shadow-2xl"
+          >
+            {/* Drawer Header */}
+            <div className="px-5 py-4 bg-[#0a0a0a] border-b border-white/15 flex items-center justify-between gap-3 shrink-0">
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-2 font-mono text-[10px]">
+                  <span className="px-2 py-0.5 bg-[#e11d48] text-white font-black uppercase tracking-wider">
+                    RAWx OEM SPEC
+                  </span>
+                  <span className="px-2 py-0.5 border border-[#10b981]/50 bg-[#10b981]/10 text-[#10b981] font-bold">
+                    {activeOemCard.oemDetails.categoryCode}
+                  </span>
+                </div>
+                <h3
+                  id="oem-drawer-title"
+                  className="text-base sm:text-lg font-black uppercase tracking-tight text-white truncate"
+                >
+                  {activeOemCard.oemDetails.headline}
+                </h3>
+              </div>
+
+              <button
+                type="button"
+                aria-label="Close OEM Spec Drawer"
+                onClick={() => setActiveOemCard(null)}
+                className="w-10 h-10 border border-white/20 bg-black hover:border-[#e11d48] text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Scrollable Body */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+              {/* Dual 4:5 Lookbook Visual Pair */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="relative aspect-[4/5] rounded-lg overflow-hidden border border-white/15 bg-black">
+                  <img
+                    src={activeOemCard.image}
+                    alt={activeOemCard.title}
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      e.currentTarget.src = activeOemCard.fallbackImage;
+                    }}
+                    className="w-full h-full object-cover object-center"
+                  />
+                  <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-[#0a0a0a]/90 border border-white/20 font-mono text-[9.5px] font-bold uppercase text-white">
+                    Primary Silhouette
+                  </span>
+                </div>
+                <div className="relative aspect-[4/5] rounded-lg overflow-hidden border border-white/15 bg-black">
+                  <img
+                    src={activeOemCard.oemDetails.galleryImage}
+                    alt={`${activeOemCard.title} OEM view`}
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      e.currentTarget.src = activeOemCard.image;
+                    }}
+                    className="w-full h-full object-cover object-center"
+                  />
+                  <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-[#0a0a0a]/90 border border-[#10b981]/50 font-mono text-[9.5px] font-bold uppercase text-[#10b981]">
+                    Atelier Detail
+                  </span>
+                </div>
+              </div>
+
+              {/* Private-Label Manufacturing Spec Matrix */}
+              <div className="border border-white/15 bg-black/60 divide-y divide-white/10">
+                <div className="p-3.5 space-y-1">
+                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-black uppercase tracking-wider text-[#10b981]">
+                    <Layers className="w-3.5 h-3.5" />
+                    <span>Technical Knit &amp; Material Matrix</span>
+                  </div>
+                  <p className="text-xs text-zinc-200 font-mono leading-relaxed">
+                    {activeOemCard.oemDetails.fabricSpec}
+                  </p>
+                </div>
+
+                <div className="p-3.5 space-y-1">
+                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-black uppercase tracking-wider text-[#e11d48]">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Seamless &amp; Architectural Construction</span>
+                  </div>
+                  <p className="text-xs text-zinc-200 font-mono leading-relaxed">
+                    {activeOemCard.oemDetails.constructionSpec}
+                  </p>
+                </div>
+
+                <div className="p-3.5 space-y-1">
+                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-black uppercase tracking-wider text-[#10b981]">
+                    <PackageCheck className="w-3.5 h-3.5" />
+                    <span>Leather &amp; Solid Brass / 316L Hardware</span>
+                  </div>
+                  <p className="text-xs text-zinc-200 font-mono leading-relaxed">
+                    {activeOemCard.oemDetails.hardwareSpec}
+                  </p>
+                </div>
+
+                <div className="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono">
+                  <div className="p-2.5 border border-[#e11d48]/40 bg-[#e11d48]/10">
+                    <div className="text-[10px] uppercase text-zinc-400">Private Label MOQ</div>
+                    <div className="text-xs font-black text-white mt-0.5">
+                      {activeOemCard.oemDetails.moqWindow}
+                    </div>
+                  </div>
+                  <div className="p-2.5 border border-[#10b981]/40 bg-[#10b981]/10">
+                    <div className="text-[10px] uppercase text-zinc-400 flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-[#10b981]" />
+                      <span>Sampling Lead Time</span>
+                    </div>
+                    <div className="text-xs font-black text-[#10b981] mt-0.5">
+                      {activeOemCard.oemDetails.samplingWindow}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Key Deliverables */}
+              <div className="p-3.5 border border-white/15 bg-black/40 space-y-2">
+                <div className="font-mono text-[10px] font-black uppercase tracking-wider text-zinc-400">
+                  Private-Label OEM Deliverables
+                </div>
+                <ul className="space-y-1.5 font-mono text-xs text-zinc-200">
+                  {activeOemCard.oemDetails.deliverables.map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <span className="text-[#10b981] font-black">▸</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            {/* Sticky Drawer Footer CTAs */}
+            <div className="p-4 sm:p-5 bg-[#0a0a0a] border-t border-white/15 grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0">
+              <button
+                type="button"
+                id="btn-drawer-request-oem-quote"
+                onClick={() => {
+                  setActiveOemCard(null);
+                  onOpenRfq();
+                }}
+                className="min-h-[46px] px-4 py-2.5 bg-[#e11d48] hover:bg-[#ff1e42] text-white font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                <span>Request OEM Quote</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <a
+                href={buildWhatsAppUrl({
+                  wing: 'd2c',
+                  intent: 'quote',
+                  productTitle: `${activeOemCard.title} (Private Label OEM)`,
+                  quantity: 120,
+                  notes: `${activeOemCard.oemDetails.fabricSpec} | ${activeOemCard.oemDetails.moqWindow} | ${activeOemCard.oemDetails.samplingWindow}`,
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[46px] px-4 py-2.5 bg-[#0a0a0a] border-2 border-[#10b981] text-[#10b981] hover:bg-[#10b981] hover:text-[#0a0a0a] font-mono text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>WhatsApp OEM Spec</span>
+              </a>
+            </div>
+          </aside>
+        </div>
+      )}
     </section>
   );
 };

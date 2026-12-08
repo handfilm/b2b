@@ -22,6 +22,45 @@ interface CatalogGridProps {
   emptyAction?: () => void;
 }
 
+const RESTRICTED_BRAND_CLUB_TERMS = [
+  'adidas',
+  'arsenal',
+  'bayern',
+  'real madrid',
+  'air jordan',
+  'jordan',
+  'cactus jack',
+  'travis scott',
+  'emirates',
+  'qatar airways',
+  'spotify',
+  'highbury',
+  'benq',
+  'telekom',
+];
+
+function isRestrictedBrandOrClubItem(item: Product): boolean {
+  const rawTags = (item as unknown as { tags?: string[] | string }).tags;
+  const tagsText = Array.isArray(rawTags) ? rawTags.join(' ') : rawTags || '';
+  const searchable = [
+    item.title,
+    item.brand,
+    tagsText,
+    item.description,
+    item.club,
+    item.frontPrint,
+    item.backPrint,
+    item.category,
+    item.subcategorySlug,
+    item.slug,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  return RESTRICTED_BRAND_CLUB_TERMS.some((term) => searchable.includes(term));
+}
+
 export const CatalogGrid: React.FC<CatalogGridProps> = ({
   products,
   isLoading,
@@ -61,7 +100,9 @@ export const CatalogGrid: React.FC<CatalogGridProps> = ({
   }, [onLoadMore, isLoadingMore, hasMore, isLoading]);
 
   const { rawxProducts, arutemikaProducts } = useMemo(() => {
-    const clean = products.filter((p) => !isDummyOrPlaceholderProduct(p));
+    const clean = products.filter(
+      (p) => !isDummyOrPlaceholderProduct(p) && !isRestrictedBrandOrClubItem(p)
+    );
     const rawx: Product[] = [];
     const arutemika: Product[] = [];
     for (const item of clean) {
@@ -73,6 +114,8 @@ export const CatalogGrid: React.FC<CatalogGridProps> = ({
     }
     return { rawxProducts: rawx, arutemikaProducts: arutemika };
   }, [products]);
+
+  const visibleProductCount = rawxProducts.length + arutemikaProducts.length;
 
   // Compact Loading Banner (no blank skeleton card boxes)
   if (isLoading && products.length === 0) {
@@ -94,7 +137,7 @@ export const CatalogGrid: React.FC<CatalogGridProps> = ({
   }
 
   // Empty State
-  if (!isLoading && products.length === 0) {
+  if (!isLoading && visibleProductCount === 0) {
     return (
       <div
         id="catalog-grid-empty-state"

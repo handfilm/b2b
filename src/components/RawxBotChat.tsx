@@ -39,6 +39,14 @@ interface RawxBotChatProps {
   onOpenTechPackStudio?: () => void;
 }
 
+interface RawxBotDrawerProps {
+  authUser?: AuthUser | null;
+  onOpenTechPackStudio?: () => void;
+  closeRawxBot: () => void;
+  activeThreadId: string | null;
+  activeThreadProduct: any;
+}
+
 export const RawxBotChat: React.FC<RawxBotChatProps> = ({
   authUser,
   onOpenTechPackStudio,
@@ -51,11 +59,55 @@ export const RawxBotChat: React.FC<RawxBotChatProps> = ({
     activeThreadProduct,
   } = useInquiryCart();
 
+  if (!isRawxBotOpen) {
+    return (
+      <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-4 right-2 sm:right-4 z-40 pointer-events-auto">
+        <button
+          type="button"
+          onClick={() => openRawxBot()}
+          className="flex items-center space-x-2 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-full bg-[#0a0a0a]/95 backdrop-blur-md border border-[#10b981]/50 text-white shadow-xl hover:border-[#10b981] hover:scale-105 active:scale-95 transition-all cursor-pointer group"
+          title="Open RAWx Autonomous Trade Agent"
+          aria-label="Open RAWx Bot"
+        >
+          <div className="relative shrink-0">
+            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#062419] border border-[#10b981]/60 flex items-center justify-center text-[#10b981]">
+              <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </div>
+            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#10b981] ring-2 ring-[#0a0a0a] animate-pulse" />
+          </div>
+          <span className="text-[11px] sm:text-xs font-bold text-slate-200 group-hover:text-white flex items-center space-x-1.5">
+            <span>RAWx Bot</span>
+            <span className="text-[9px] px-1.5 py-0.2 rounded font-mono bg-[#10b981]/20 text-[#10b981]">Live</span>
+          </span>
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <RawxBotDrawer
+      authUser={authUser}
+      onOpenTechPackStudio={onOpenTechPackStudio}
+      closeRawxBot={closeRawxBot}
+      activeThreadId={activeThreadId}
+      activeThreadProduct={activeThreadProduct}
+    />
+  );
+};
+
+const RawxBotDrawer: React.FC<RawxBotDrawerProps> = ({
+  authUser,
+  closeRawxBot,
+  activeThreadId,
+  activeThreadProduct,
+}) => {
   const [thread, setThread] = useState<RfqThread | null>(null);
   const [messages, setMessages] = useState<RfqThreadMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
+  const [isDriveLoading, setIsDriveLoading] = useState(false);
+  const [isAdminAlertSent, setIsAdminAlertSent] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   // Auto-scroll to bottom of messages
@@ -106,31 +158,6 @@ export const RawxBotChat: React.FC<RawxBotChatProps> = ({
 
     return () => unsubscribe();
   }, [activeThreadId, activeThreadProduct]);
-
-  if (!isRawxBotOpen) {
-    return (
-      <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-4 right-2 sm:right-4 z-40 pointer-events-auto">
-        <button
-          type="button"
-          onClick={() => openRawxBot()}
-          className="flex items-center space-x-2 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-full bg-[#0a0a0a]/95 backdrop-blur-md border border-[#10b981]/50 text-white shadow-xl hover:border-[#10b981] hover:scale-105 active:scale-95 transition-all cursor-pointer group"
-          title="Open RAWx Autonomous Trade Agent"
-          aria-label="Open RAWx Bot"
-        >
-          <div className="relative shrink-0">
-            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#062419] border border-[#10b981]/60 flex items-center justify-center text-[#10b981]">
-              <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            </div>
-            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#10b981] ring-2 ring-[#0a0a0a] animate-pulse" />
-          </div>
-          <span className="text-[11px] sm:text-xs font-bold text-slate-200 group-hover:text-white flex items-center space-x-1.5">
-            <span>RAWx Bot</span>
-            <span className="text-[9px] px-1.5 py-0.2 rounded font-mono bg-[#10b981]/20 text-[#10b981]">Live</span>
-          </span>
-        </button>
-      </div>
-    );
-  }
 
   const handledBy = thread?.handledBy || 'ai';
   const isEscalatedToHuman = handledBy === 'human';
@@ -206,9 +233,6 @@ export const RawxBotChat: React.FC<RawxBotChatProps> = ({
       }
     }, 700);
   };
-
-  const [isDriveLoading, setIsDriveLoading] = useState(false);
-  const [isAdminAlertSent, setIsAdminAlertSent] = useState(false);
 
   /**
    * INTEGRATION HOOK: Google Drive API
