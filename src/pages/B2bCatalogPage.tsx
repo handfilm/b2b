@@ -13,7 +13,8 @@ import {
   RotateCcw,
   CheckCircle2,
   Globe2,
-  FileCheck
+  FileCheck,
+  ExternalLink
 } from 'lucide-react';
 import {
   getCatalogCategories,
@@ -25,6 +26,7 @@ import {
 import { B2bCatalogCategory, B2bCatalogProduct, CurrencyConfig } from '../types';
 import { B2bCatalogCard } from '../components/B2bCatalogCard';
 import { B2bProductDetailModal } from '../components/B2bProductDetailModal';
+import { isArutemikaProduct } from '../utils/catalogEntityPolicy';
 
 interface B2bCatalogPageProps {
   currentPath: string;
@@ -321,18 +323,71 @@ export const B2bCatalogPage: React.FC<B2bCatalogPageProps> = ({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {products.map((product) => (
-              <B2bCatalogCard
-                key={product.id}
-                product={product}
-                currency={currency}
-                onSelectProduct={handleSelectProduct}
-                onRequestSample={onRequestSample}
-                onRequestTechPack={onRequestTechPack}
-                onAddToCart={onAddToCart}
-              />
-            ))}
+          <div className="space-y-8">
+            {products.some((p) => !isArutemikaProduct(p)) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {products
+                  .filter((p) => !isArutemikaProduct(p))
+                  .map((product) => (
+                    <B2bCatalogCard
+                      key={product.id}
+                      product={product}
+                      currency={currency}
+                      onSelectProduct={handleSelectProduct}
+                      onRequestSample={onRequestSample}
+                      onRequestTechPack={onRequestTechPack}
+                      onAddToCart={onAddToCart}
+                    />
+                  ))}
+              </div>
+            )}
+
+            {products.some((p) => isArutemikaProduct(p)) && (
+              <section className="rounded-2xl border border-amber-500/25 bg-[#0d0e11] p-5 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-500/20">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-600/90 text-white">
+                        <ShieldCheck className="w-3 h-3" />
+                        <span>Arutemika</span>
+                      </span>
+                      <span className="text-[11px] font-mono text-amber-400 font-bold">
+                        arutemika.com · Independent Real Leather Exporter
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-400">
+                      Arutemika (<span className="font-mono text-amber-400">arutemika.com</span>) is an independent real leather exporter. HANDS &amp; HEAD collaborates strictly as its technology provider.
+                    </p>
+                  </div>
+
+                  <a
+                    href="https://arutemika.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 self-start sm:self-center px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-[11px] font-mono font-bold transition-colors shrink-0"
+                  >
+                    <span>arutemika.com</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                  {products
+                    .filter((p) => isArutemikaProduct(p))
+                    .map((product) => (
+                      <B2bCatalogCard
+                        key={product.id}
+                        product={product}
+                        currency={currency}
+                        onSelectProduct={handleSelectProduct}
+                        onRequestSample={onRequestSample}
+                        onRequestTechPack={onRequestTechPack}
+                        onAddToCart={onAddToCart}
+                      />
+                    ))}
+                </div>
+              </section>
+            )}
           </div>
         )}
       </div>

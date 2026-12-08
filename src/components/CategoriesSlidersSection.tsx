@@ -453,14 +453,17 @@ export const CategoriesSlidersSection: React.FC<CategoriesSlidersSectionProps> =
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
                   </span>
-                  <span>arutemika.handsandhead.com</span>
+                  <span>arutemika.com</span>
                   <span className="text-[9.5px] text-slate-400 font-normal hidden sm:inline">
-                    {isBn ? '• ঐতিহ্যবাহী আর্ট স্টুডিও' : '• Mastercraft Atelier'}
+                    {isBn ? '• স্বাধীন রিয়েল লেদার রপ্তানিকারক' : '• Independent Real Leather Exporter'}
                   </span>
                 </div>
                 <h3 className="font-extrabold text-sm sm:text-base mt-0.5 tracking-tight">
-                  {isBn ? 'ঐতিহ্যবাহী কারুশিল্প প্যাভিলিয়ন' : 'Artisanal & Heritage Pavilion'}
+                  {isBn ? 'Arutemika রিয়েল লেদার এক্সপোর্ট' : 'Arutemika · Independent Leather Exporter'}
                 </h3>
+                <p className="text-[10px] font-mono text-zinc-400 mt-0.5">
+                  HANDS &amp; HEAD collaborates strictly as its technology provider
+                </p>
               </div>
 
               {/* Slider nav arrows */}
@@ -549,7 +552,7 @@ export const CategoriesSlidersSection: React.FC<CategoriesSlidersSectionProps> =
 
                         {/* Top-Left Badge */}
                         <span className="absolute top-1.5 left-1.5 bg-amber-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded font-mono z-10 shadow-xs">
-                          {isBn ? 'ঐতিহ্যবাহী কারুশিল্প' : 'Artisan Craft'}
+                          Arutemika
                         </span>
 
                         {/* Top-Right LWG Gold Indicator */}
@@ -580,7 +583,7 @@ export const CategoriesSlidersSection: React.FC<CategoriesSlidersSectionProps> =
                               onOpenAiAssistant(p);
                             }}
                             className="p-1 rounded-md bg-black/80 hover:bg-black text-white hover:text-amber-300 text-[9.5px] border border-white/20 flex items-center justify-center cursor-pointer transition-colors"
-                            title={isBn ? 'র-এক্স এআই দিয়ে কারিগর কর্মশালা খুঁজুন' : 'Match artisan workshop via RAWx AI'}
+                            title={isBn ? 'Arutemika স্পেসিফিকেশন দেখুন' : 'Inquire via HANDS & HEAD Trade Tech'}
                           >
                             <Sparkles className="w-3 h-3 text-amber-400" />
                           </button>
@@ -594,15 +597,15 @@ export const CategoriesSlidersSection: React.FC<CategoriesSlidersSectionProps> =
                           <div className="backdrop-blur-md bg-black/85 border border-white/20 border-t-amber-500 border-t-2 rounded-md p-1.5 shadow-xl text-white">
                             <div className="flex items-center justify-between text-[8.5px] font-bold">
                               <span className="truncate text-white font-extrabold max-w-[90px]">
-                                {p.divisionTitle || 'Arutemika Atelier'}
+                                arutemika.com
                               </span>
                               <span className="text-amber-400 font-mono flex items-center space-x-0.5 shrink-0">
                                 <ShieldCheck className="w-2.5 h-2.5 text-amber-400" />
-                                <span>{isBn ? 'মাস্টারক্র্যাফ্ট' : 'Mastercraft'}</span>
+                                <span>{isBn ? 'স্বাধীন রপ্তানিকারক' : 'Independent'}</span>
                               </span>
                             </div>
                             <div className="text-[8px] text-amber-300 font-mono truncate mt-0.5">
-                              {p.certifications?.[0] || 'Artisan Heritage'} • Bengal Guild
+                              {p.certifications?.[0] || 'Real Leather Exporter'} • Tech: HANDS &amp; HEAD
                             </div>
                           </div>
                         </div>
@@ -643,15 +646,17 @@ export const CategoriesSlidersSection: React.FC<CategoriesSlidersSectionProps> =
           {/* Slider Footer */}
           <div className="mt-3 pt-2.5 border-t border-inherit flex items-center justify-between text-xs">
             <span className="text-slate-400 text-[11px] font-mono">
-              {isBn ? 'খাঁটি বাংলার ঐতিহ্যবাহী কারুশিল্প' : 'Authentic Bengal Mastercraft'}
+              {isBn ? 'স্বাধীন রিয়েল লেদার রপ্তানিকারক • arutemika.com' : 'Independent Real Leather Exporter • arutemika.com'}
             </span>
-            <span
-              onClick={() => onSelectCategory('handicrafts-brass')}
+            <a
+              href="https://arutemika.com"
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-amber-500 font-bold hover:underline cursor-pointer flex items-center space-x-0.5 text-xs"
             >
-              <span>{isBn ? 'হস্তশিল্প দেখুন' : 'View crafts'}</span>
+              <span>{isBn ? 'arutemika.com দেখুন' : 'Visit arutemika.com'}</span>
               <ChevronRight className="w-3.5 h-3.5" />
-            </span>
+            </a>
           </div>
         </div>
       </div>

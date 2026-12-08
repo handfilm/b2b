@@ -1,5 +1,6 @@
 import rawCatalogData from './b2bCatalogData.json';
 import { B2bCatalogCategory, B2bCatalogProduct } from '../types';
+import { isDummyOrPlaceholderProduct } from '../utils/catalogEntityPolicy';
 
 export interface CatalogFilterOptions {
   categorySlug?: string;
@@ -8,9 +9,33 @@ export interface CatalogFilterOptions {
   sortBy?: 'featured' | 'price-asc' | 'price-desc' | 'moq-asc' | 'lead-time';
 }
 
+const fixLegacyPhotoPath = (u: string) =>
+  u
+    .replace(
+      '100% Organic Combed Ring-Spun Cotton Heavyweight Crewneck T-Shirt.jpg',
+      '100_ Organic Combed Ring-Spun Cotton Heavyweight Crewneck T-Shirt.jpg'
+    )
+    .replace('(100% Cotton).jpg', '(100_ Cotton).jpg');
+
+function sanitizeCatalogList(items: B2bCatalogProduct[]): B2bCatalogProduct[] {
+  return items
+    .filter((p) => !isDummyOrPlaceholderProduct(p))
+    .map((p) => ({
+      ...p,
+      image: p.image ? fixLegacyPhotoPath(p.image) : p.image,
+      images: Array.isArray(p.images)
+        ? p.images
+            .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+            .map(fixLegacyPhotoPath)
+        : p.images,
+    }));
+}
+
 // Memory cache for runtime additions/decoupled Firestore hydration
 let cachedCategories: B2bCatalogCategory[] = rawCatalogData.categories as B2bCatalogCategory[];
-let cachedProducts: B2bCatalogProduct[] = (rawCatalogData.products as unknown) as B2bCatalogProduct[];
+let cachedProducts: B2bCatalogProduct[] = sanitizeCatalogList(
+  (rawCatalogData.products as unknown) as B2bCatalogProduct[]
+);
 
 /**
  * Returns all top-level categories (All, T-Shirts, Accessories, Leather Bags, etc.)

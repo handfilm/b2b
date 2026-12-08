@@ -18,6 +18,10 @@ import {
 import { nexusApi, getLocalFallbackCatalog } from '../services/nexusApi';
 import { withBootTimeout } from '../utils/safeEnv';
 import { SUPPLIERS as FALLBACK_SUPPLIERS, CUSTOMERS as FALLBACK_CUSTOMERS } from '../data/mockData';
+import {
+  enforceStrictEntitySeparation,
+  isDummyOrPlaceholderProduct,
+} from '../utils/catalogEntityPolicy';
 
 interface NexosSyncContextType {
   // Catalog Data
@@ -323,7 +327,9 @@ export const NexosSyncProvider: React.FC<{ children: ReactNode }> = ({ children 
   }, [products, selectedDivision, selectedCategory, searchQuery, sortBy]);
 
   const addPublishedProduct = useCallback((newProduct: B2BProduct) => {
-    setProducts((prev) => [newProduct, ...prev]);
+    if (isDummyOrPlaceholderProduct(newProduct)) return;
+    const clean = enforceStrictEntitySeparation(newProduct);
+    setProducts((prev) => [clean, ...prev]);
     setTotalProductsCount((prev) => prev + 1);
   }, []);
 

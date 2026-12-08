@@ -36,8 +36,14 @@ import {
 } from '../utils/syncTransformers';
 import { collection, getDocs, addDoc, query, where, limit } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import { fetchPublicCatalogWithFailover } from './analytics/handsAndHeadTracker';
+import { fetchPublicCatalogWithFailover, fetchLiveCatalogJson } from './analytics/handsAndHeadTracker';
 import { getSafeEnv } from '../utils/safeEnv';
+import {
+  isDummyOrPlaceholderProduct,
+  isRealProductImageUrl,
+  enforceStrictEntitySeparation,
+  resolveProductEntity,
+} from '../utils/catalogEntityPolicy';
 
 const PRIMARY_ADMIN_URL = getSafeEnv('VITE_NEXUS_API_URL', 'https://admin.handsandhead.com/api');
 
@@ -95,23 +101,33 @@ async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutM
 }
 
 function normalizeJsonCatalogProduct(raw: any): B2BProduct {
+  const isExplicitArutemika =
+    String(raw.brand || '').toLowerCase().includes('arutemika') ||
+    String(raw.title || '').toLowerCase().includes('arutemika');
+
   let categoryId: CategoryId = 'rmg-apparel';
   let divisionSlug: any = 'rmg-knits';
-  let divisionTitle = 'RMG Knits & Football Kits';
+  let divisionTitle = 'RAWx RMG Knits & Apparel';
 
   if (raw.categorySlug === 'leather-bags') {
     categoryId = 'leather-footwear';
-    divisionSlug = 'flagship-leather';
-    divisionTitle = 'Arutemika Atelier';
+    divisionSlug = isExplicitArutemika ? 'flagship-leather' : 'leather-cuffs';
+    divisionTitle = isExplicitArutemika
+      ? 'Arutemika · Independent Leather Exporter'
+      : 'RAWx Leather & Hardware';
   } else if (raw.categorySlug === 'accessories') {
-    if (raw.id.includes('belt')) {
+    if (isExplicitArutemika) {
+      categoryId = 'leather-footwear';
+      divisionSlug = 'flagship-leather';
+      divisionTitle = 'Arutemika · Independent Leather Exporter';
+    } else if (raw.id.includes('belt')) {
       categoryId = 'leather-footwear';
       divisionSlug = 'leather-cuffs';
-      divisionTitle = 'Leather Cuffs & Hardware';
+      divisionTitle = 'RAWx Leather & Hardware';
     } else if (raw.id.includes('brass')) {
       categoryId = 'handicrafts-brass';
       divisionSlug = 'leather-cuffs';
-      divisionTitle = 'Heritage Brass & Metal Craft';
+      divisionTitle = 'RAWx Solid Brass & 316L Hardware';
     } else if (raw.id.includes('jute')) {
       categoryId = 'jute-eco';
       divisionSlug = 'golden-jute';
@@ -119,50 +135,80 @@ function normalizeJsonCatalogProduct(raw: any): B2BProduct {
     } else {
       categoryId = 'rmg-apparel';
       divisionSlug = 'commercial-blanks';
-      divisionTitle = 'Ready Commercial Blanks';
+      divisionTitle = 'RAWx Commercial Blanks';
     }
   } else if (raw.subcategorySlug === 'streetwear-blanks' || raw.subcategorySlug === 'vintage-wash') {
     categoryId = 'rmg-apparel';
     divisionSlug = 'commercial-blanks';
-    divisionTitle = 'Ready Commercial Blanks';
+    divisionTitle = 'RAWx Heavyweight Blanks';
   }
 
-  const sku = raw.slug ? raw.slug.toUpperCase() : `B2B-${raw.id.toUpperCase()}`;
+  const sku = raw.slug
+    ? isExplicitArutemika
+      ? `ARTM-${raw.slug.toUpperCase()}`
+      : raw.slug.toUpperCase()
+    : `${isExplicitArutemika ? 'ARTM' : 'RAWX'}-${raw.id.toUpperCase()}`;
 
   const priceTiers = raw.priceTiers || [
-    { minQty: raw.moq || 100, maxQty: (raw.moq || 100) * 4, priceUSD: raw.price || 3.85 },
-    { minQty: (raw.moq || 100) * 4 + 1, maxQty: (raw.moq || 100) * 10, priceUSD: Number(((raw.price || 3.85) * 0.88).toFixed(2)) },
-    { minQty: (raw.moq || 100) * 10 + 1, priceUSD: Number(((raw.price || 3.85) * 0.78).toFixed(2)) },
+    { minQty: raw.moq || 120, maxQty: (raw.moq || 120) * 4, priceUSD: raw.price || 3.85 },
+    { minQty: (raw.moq || 120) * 4 + 1, maxQty: (raw.moq || 120) * 10, priceUSD: Number(((raw.price || 3.85) * 0.88).toFixed(2)) },
+    { minQty: (raw.moq || 120) * 10 + 1, priceUSD: Number(((raw.price || 3.85) * 0.78).toFixed(2)) },
   ];
 
-  return {
+  const fixLegacyPercentPath = (img: string) =>
+    img
+      .replace('100% Organic Combed Ring-Spun Cotton Heavyweight Crewneck T-Shirt.jpg', '100_ Organic Combed Ring-Spun Cotton Heavyweight Crewneck T-Shirt.jpg')
+      .replace('(100% Cotton).jpg', '(100_ Cotton).jpg');
+
+  const rawImages = Array.isArray(raw.images)
+    ? raw.images.filter(isRealProductImageUrl).map(fixLegacyPercentPath)
+    : [];
+
+  return enforceStrictEntitySeparation({
     id: raw.id,
     sku,
     title: raw.title,
     categoryId,
     divisionSlug,
     divisionTitle,
-    sourceDomain: 'b2b.handsandhead.com',
-    targetRoutingUrl: `https://b2b.handsandhead.com/catalog/${raw.slug || raw.id}`,
-    provenance: raw.exportComplianceStatus || 'Tokyo Standard QC • 240 GSM',
-    hsCode: raw.hsCode || '6109.10.00',
+    sourceDomain: isExplicitArutemika ? 'arutemika.com' : 'b2b.handsandhead.com',
+    targetRoutingUrl: isExplicitArutemika
+      ? `https://arutemika.com/wholesale?sku=${encodeURIComponent(sku)}&tech_provider=handsandhead`
+      : `https://b2b.handsandhead.com/catalog/${raw.slug || raw.id}`,
+    provenance: isExplicitArutemika
+      ? 'Independent Real Leather Exporter · Tech Provider: HANDS & HEAD'
+      : raw.exportComplianceStatus || 'RAWx Tokyo Standard QC • 220–300 GSM',
+    hsCode: raw.hsCode || (categoryId === 'leather-footwear' ? '4202.12.00' : '6109.10.00'),
     fobPort: raw.fobPort || 'Chattogram Port (CGP)',
-    gsmSpec: raw.specifications?.find((s: any) => s.label.includes('Fabric') || s.label.includes('GSM'))?.value || '240 GSM • 100% Combed Compact Cotton',
+    gsmSpec:
+      raw.specifications?.find((s: any) => s.label.includes('Fabric') || s.label.includes('GSM'))?.value ||
+      (categoryId === 'leather-footwear'
+        ? 'Full-Grain Cowhide · Solid Brass / 316L–516SS (Zero PU)'
+        : '220–300 GSM Combed Compact Cotton · 1,000m / 3 Days'),
     description: raw.description,
-    moq: raw.moq || 100,
+    moq: raw.moq || 120,
     unit: raw.unit || 'pcs',
     priceTiers,
     leadTimeDays: raw.leadTimeDays || 21,
     portOfLoading: raw.fobPort || 'Chattogram Port (CGP)',
     incoterms: ['FOB', 'CIF', 'EXW'],
-    certifications: ['OEKO-TEX 100', 'WRAP Platinum', 'Tokyo Std Passed'],
-    supplierId: 'sup-plummy',
-    supplierName: raw.supplierName || 'Plummy Fashions Ltd. (LEED Platinum)',
+    certifications: isExplicitArutemika
+      ? ['LWG Gold Certified', 'Full-Grain Real Leather', 'Zero Synthetic PU']
+      : ['OEKO-TEX 100', 'WRAP Platinum', '4-Point AQL 1.5'],
+    supplierId: isExplicitArutemika ? 'sup-arutemika' : 'sup-plummy',
+    supplierName: isExplicitArutemika
+      ? 'Arutemika (arutemika.com) · Independent Real Leather Exporter'
+      : raw.supplierName || 'HANDS & HEAD × RAWx Direct Factory',
     supplierVerified: true,
     supplierRating: raw.supplierRating || 4.96,
-    images: raw.images && raw.images.length > 0 ? raw.images : [],
+    image: rawImages[0] || null,
+    images: rawImages,
     specifications: raw.specifications || [],
-    materials: raw.materials || ['100% Combed Ring-Spun Cotton', 'Eco-Reactive Dye'],
+    materials:
+      raw.materials ||
+      (categoryId === 'leather-footwear'
+        ? ['Full-Grain Cowhide Leather', 'Solid Brass / 316L–516SS Hardware']
+        : ['220–300 GSM Combed Ring-Spun Cotton', 'Eco-Reactive Dye']),
     ecoFriendly: true,
     sampleAvailable: true,
     samplePriceUSD: Math.round((raw.price || 4) * 5),
@@ -172,17 +218,21 @@ function normalizeJsonCatalogProduct(raw: any): B2BProduct {
       { name: 'Raw Natural Ecru', hex: '#f4f0ea', inStock: true },
     ],
     bestseller: true,
-    trendingRank: raw.brand ? `#1 ${raw.brand} Sourcing` : '#1 Export Lot',
+    trendingRank: isExplicitArutemika
+      ? '#1 Independent Leather Atelier'
+      : raw.brand
+      ? `#1 ${raw.brand} Sourcing`
+      : '#1 RAWx Export Lot',
     artisanDirect: raw.categorySlug === 'leather-bags',
     reorderRate: 78,
     totalSold: 42000,
     deliveryDate: `Delivery in ${raw.leadTimeDays || 21} days`,
     category: raw.category,
-    brand: raw.brand,
+    brand: isExplicitArutemika ? 'Arutemika' : raw.brand || 'RAWx',
     club: raw.club,
     frontPrint: raw.frontPrint,
     backPrint: raw.backPrint,
-  };
+  });
 }
 
 /**
@@ -242,46 +292,49 @@ function initializeMasterNormalizedCatalog(): B2BProduct[] {
     if (!map.has(p.id)) map.set(p.id, p);
   });
 
-  memoryCatalogStore = Array.from(map.values()).map((p) => {
-    let resolvedImage: string | null = null;
-    const verifiedRoot = resolveCatalogRootImage(p.title, p.categoryId);
-    if (verifiedRoot) {
-      resolvedImage = verifiedRoot;
-    } else if (
-      p.image &&
-      typeof p.image === 'string' &&
-      p.image.trim() &&
-      p.image.startsWith('/') &&
-      !p.image.includes('cloudflarestorage')
-    ) {
-      resolvedImage = p.image.trim();
-    }
+  memoryCatalogStore = Array.from(map.values())
+    .filter((p) => !isDummyOrPlaceholderProduct(p))
+    .map((p) => {
+      let resolvedImage: string | null = null;
+      const verifiedRoot = resolveCatalogRootImage(p.title, p.categoryId);
+      if (verifiedRoot && isRealProductImageUrl(verifiedRoot)) {
+        resolvedImage = verifiedRoot;
+      } else if (isRealProductImageUrl(p.image)) {
+        resolvedImage = p.image.trim();
+      } else if (Array.isArray(p.images) && p.images.find(isRealProductImageUrl)) {
+        resolvedImage = p.images.find(isRealProductImageUrl) || null;
+      }
 
-    const multiAngles = resolveCatalogImages(p.title, resolvedImage);
-    const combinedRaw = [...(p.images || []), ...multiAngles];
-    const cleanExtraImages = Array.from(new Set(combinedRaw)).filter((img): img is string =>
-      Boolean(
-        img &&
-        typeof img === 'string' &&
-        img.trim() &&
-        img !== resolvedImage &&
-        !img.includes('cloudflarestorage')
-      )
-    );
+      const multiAngles = resolveCatalogImages(p.title, resolvedImage);
+      const combinedRaw = [...(p.images || []), ...multiAngles];
+      const cleanExtraImages = Array.from(new Set(combinedRaw)).filter(
+        (img): img is string => isRealProductImageUrl(img) && img !== resolvedImage
+      );
 
-    return {
-      ...p,
-      image: resolvedImage || null,
-      images: resolvedImage ? [resolvedImage, ...cleanExtraImages] : cleanExtraImages,
-    };
-  });
+      // Keep only real photographed items or guarantee verified domain photography fallback
+      const finalPrimaryImage =
+        resolvedImage ||
+        cleanExtraImages[0] ||
+        (p.categoryId === 'leather-footwear'
+          ? '/LWG Gold Certified Full Grain Cowhide Leather Goodyear Welted Boots 1.jpg'
+          : p.categoryId === 'jute-eco'
+          ? '/catalog/jute/golden-jute-burlap.jpg'
+          : '/300 GSM Ultra-Heavyweight Vintage Boxy Blank Tee.jpg');
+
+      return enforceStrictEntitySeparation({
+        ...p,
+        image: finalPrimaryImage,
+        images: [finalPrimaryImage, ...cleanExtraImages.filter((u) => u !== finalPrimaryImage)],
+      });
+    });
+
   return memoryCatalogStore;
 }
 
 /**
- * Normalizes any raw external product payload (from admin.handsandhead.com,
- * handsandhead.ai.studio, or R2 manifest) into a strictly shaped B2BProduct so
- * missing fields (categoryId, materials, hsCode, priceTiers) never throw on render.
+ * Normalizes any raw external product payload (from /catalog.json, admin.handsandhead.com,
+ * handsandhead.ai.studio, or R2 manifest) into a strictly shaped, entity-separated B2BProduct
+ * so missing fields never throw and RAWx / Arutemika NEVER co-occur on the same card.
  */
 export function ensureSafeB2BProduct(raw: any, index = 0): B2BProduct {
   const title =
@@ -289,12 +342,23 @@ export function ensureSafeB2BProduct(raw: any, index = 0): B2BProduct {
     (typeof raw?.name === 'string' && raw.name.trim()) ||
     `RAWx Export Style #${index + 1}`;
   const lowerTitle = title.toLowerCase();
+  const entity = resolveProductEntity({
+    ...raw,
+    title,
+    entity: raw?.entity,
+    brand: raw?.brand,
+    sourceDomain: raw?.sourceDomain,
+    supplierName: raw?.supplierName,
+  });
+  const isArutemika = entity === 'Arutemika';
+
   const isLeather =
+    isArutemika ||
     raw?.categoryId === 'leather-footwear' ||
     raw?.categorySlug === 'leather-bags' ||
     lowerTitle.includes('leather') ||
-    lowerTitle.includes('arutemika') ||
-    lowerTitle.includes('cowhide');
+    lowerTitle.includes('cowhide') ||
+    lowerTitle.includes('calfskin');
 
   const categoryId: CategoryId =
     typeof raw?.categoryId === 'string' && raw.categoryId.trim()
@@ -306,6 +370,7 @@ export function ensureSafeB2BProduct(raw: any, index = 0): B2BProduct {
   const basePrice =
     Number(raw?.priceTiers?.[0]?.priceUSD) ||
     Number(raw?.price) ||
+    Number(raw?.fobPriceUSD) ||
     Number(raw?.pricing?.price ? raw.pricing.price / 118 : 0) ||
     (isLeather ? 38.0 : 4.25);
 
@@ -318,32 +383,54 @@ export function ensureSafeB2BProduct(raw: any, index = 0): B2BProduct {
           { minQty: 2000, priceUSD: Number((basePrice * 0.78).toFixed(2)) },
         ];
 
-  const rawImages: string[] = Array.isArray(raw?.images)
-    ? raw.images
-        .map((img: any) => (typeof img === 'string' ? img : img?.url || ''))
-        .filter((u: string) => Boolean(u && u.trim() && !u.includes('cloudflarestorage')))
-    : [];
+  const candidateImages: string[] = [
+    ...(typeof raw?.r2MediaUrl === 'string' ? [raw.r2MediaUrl] : []),
+    ...(typeof raw?.imageUrl === 'string' ? [raw.imageUrl] : []),
+    ...(typeof raw?.image === 'string' ? [raw.image] : []),
+    ...(Array.isArray(raw?.images)
+      ? raw.images.map((img: any) => (typeof img === 'string' ? img : img?.url || ''))
+      : []),
+  ].filter(isRealProductImageUrl);
 
   const resolvedImg =
-    rawImages[0] ||
-    (typeof raw?.image === 'string' && raw.image.trim() && !raw.image.includes('cloudflarestorage')
-      ? raw.image.trim()
-      : resolveCatalogRootImage(title, categoryId));
+    candidateImages[0] ||
+    resolveCatalogRootImage(title, categoryId) ||
+    (isArutemika
+      ? '/Arutemika Artisan Full-Grain Cowhide Work Tote.jpg'
+      : isLeather
+      ? '/Full-Grain Cowhide Artisan Leather Belt (Solid Brass Buckle).jpg'
+      : '/300 GSM Ultra-Heavyweight Vintage Boxy Blank Tee.jpg');
 
-  return {
+  return enforceStrictEntitySeparation({
     ...raw,
-    id: String(raw?.id || raw?.sku || `safe-b2b-${index}`),
-    sku: String(raw?.sku || `RAWx-${1000 + index}`),
+    id: String(raw?.id || raw?.sku || `live-b2b-${index}`),
+    sku: String(raw?.sku || `${isArutemika ? 'ARTM' : 'RAWX'}-${1000 + index}`),
     title,
+    brand: isArutemika ? 'Arutemika' : raw?.brand || 'RAWx',
     description:
       typeof raw?.description === 'string' && raw.description.trim()
         ? raw.description
+        : typeof raw?.specs === 'string' && raw.specs.trim()
+        ? raw.specs
         : `${title} — Ready to produce 1,000 meters of any fabric in 3 days. MOQ 120 pcs/style, 7–12 day sampling.`,
     categoryId,
-    divisionSlug: raw?.divisionSlug || (isLeather ? 'flagship-leather' : 'rmg-knits'),
-    divisionTitle: raw?.divisionTitle || (isLeather ? 'Arutemika Leather Atelier' : 'RMG Streetwear & Knitwear'),
-    sourceDomain: raw?.sourceDomain || 'b2b.handsandhead.com',
-    hsCode: typeof raw?.hsCode === 'string' && raw.hsCode.trim() ? raw.hsCode : isLeather ? '4202.12.00' : '6109.10.00',
+    divisionSlug:
+      raw?.divisionSlug ||
+      (isArutemika ? 'flagship-leather' : isLeather ? 'leather-cuffs' : 'rmg-knits'),
+    divisionTitle:
+      raw?.divisionTitle ||
+      (isArutemika
+        ? 'Arutemika · Independent Leather Exporter'
+        : isLeather
+        ? 'RAWx Leather & Hardware'
+        : 'RAWx Apparel & Knitwear'),
+    sourceDomain: raw?.sourceDomain || (isArutemika ? 'arutemika.com' : 'b2b.handsandhead.com'),
+    hsCode:
+      typeof raw?.hsCode === 'string' && raw.hsCode.trim()
+        ? raw.hsCode
+        : isLeather
+        ? '4202.12.00'
+        : '6109.10.00',
     moq: Number(raw?.moq) || 120,
     unit: typeof raw?.unit === 'string' ? raw.unit : 'pcs',
     priceTiers,
@@ -353,24 +440,30 @@ export function ensureSafeB2BProduct(raw: any, index = 0): B2BProduct {
     certifications:
       Array.isArray(raw?.certifications) && raw.certifications.length > 0
         ? raw.certifications
+        : isArutemika
+        ? ['LWG Gold Certified', 'Full-Grain Real Leather']
         : ['OEKO-TEX 100', '4-Point AQL 1.5'],
-    supplierId: String(raw?.supplierId || 'sup-plummy'),
+    supplierId: String(raw?.supplierId || (isArutemika ? 'sup-arutemika' : 'sup-plummy')),
     supplierName:
       typeof raw?.supplierName === 'string' && raw.supplierName.trim()
         ? raw.supplierName
-        : isLeather
-        ? 'Arutemika (Independent Leather Exporter)'
-        : 'HANDS & HEAD Direct Dhaka Factory',
+        : isArutemika
+        ? 'Arutemika (arutemika.com) · Independent Real Leather Exporter'
+        : 'HANDS & HEAD × RAWx Direct Factory',
     supplierVerified: raw?.supplierVerified ?? true,
     supplierRating: Number(raw?.supplierRating) || 4.95,
-    image: resolvedImg || null,
-    images: resolvedImg ? Array.from(new Set([resolvedImg, ...rawImages])) : rawImages,
+    image: resolvedImg,
+    images: Array.from(new Set([resolvedImg, ...candidateImages])),
     materials:
       Array.isArray(raw?.materials) && raw.materials.length > 0
         ? raw.materials.filter((m: unknown): m is string => typeof m === 'string')
-        : [isLeather ? '100% Full-Grain Cowhide Leather' : '220–300 GSM Combed Ring-Spun Cotton'],
+        : [
+            isLeather
+              ? '100% Full-Grain Cowhide Leather · Solid Brass / 316L–516SS Hardware'
+              : '220–300 GSM Combed Ring-Spun Cotton',
+          ],
     specifications: Array.isArray(raw?.specifications) ? raw.specifications : [],
-  };
+  });
 }
 
 /**
@@ -422,84 +515,67 @@ export const nexusApi = {
       }
     }
 
-    // Try fetching live catalog from PRIMARY_API (/api/catalog/public) -> BACKUP_API -> localStorage snapshot
-    try {
-      const failoverCatalog = await fetchPublicCatalogWithFailover<B2BProduct>({
-        page,
-        limit,
-        division: params.division || 'all',
-        category: params.category && params.category !== 'all' ? params.category : undefined,
-        q: params.query || undefined,
-      });
+    // Always anchor on the full, richly populated real production catalog
+    const baseCatalog = initializeMasterNormalizedCatalog();
 
-      if (failoverCatalog.items.length > 0) {
-        const sanitizedItems = failoverCatalog.items.map((item, idx) =>
-          ensureSafeB2BProduct(item, idx)
-        );
-        const result: B2BCatalogResponse = {
-          products: sanitizedItems,
-          totalCount: failoverCatalog.totalCount || sanitizedItems.length,
-          hasMore: page * limit < (failoverCatalog.totalCount || sanitizedItems.length),
+    // Pull live items from GET /catalog.json (count > 0) and /api/catalog/public in parallel.
+    // Valid non-dummy live items are MERGED AT THE TOP of the real catalog grid — never replacing it.
+    let liveMergedTop: B2BProduct[] = [];
+    let resolvedSource: 'live' | 'cached' | 'fallback' = 'fallback';
+
+    if (page === 1) {
+      const [catalogJsonRes, failoverRes] = await Promise.allSettled([
+        fetchLiveCatalogJson<B2BProduct>(),
+        fetchPublicCatalogWithFailover<B2BProduct>({
           page,
-          source: failoverCatalog.source === 'cache' ? 'cached' : 'live',
-          metrics: {
-            activeBuyers: 15420,
-            verifiedSuppliers: 3105,
-            totalTradeVol: '6.5 Crore+',
-            bdtSalesVolume: '65,000,000 BDT',
-          },
-        };
-        setCached(cacheKey, result);
-        return result;
+          limit,
+          division: params.division || 'all',
+          category: params.category && params.category !== 'all' ? params.category : undefined,
+          q: params.query || undefined,
+        }),
+      ]);
+
+      const rawLiveCandidates: any[] = [];
+
+      if (catalogJsonRes.status === 'fulfilled' && catalogJsonRes.value.count > 0) {
+        rawLiveCandidates.push(...catalogJsonRes.value.items);
+        resolvedSource = 'live';
       }
-    } catch {
-      // Fall through to local express gateway & normalized catalog
-    }
 
-    // Try fetching from local express gateway if running full-stack locally
-    try {
-      const qParams = new URLSearchParams({
-        page: String(page),
-        limit: String(limit),
-        division: params.division || 'all',
-      });
-      if (params.category && params.category !== 'all') qParams.append('category', params.category);
-      if (params.query) qParams.append('q', params.query);
-
-      const liveResponse = await fetchWithTimeout(`${LOCAL_FALLBACK_URL}/catalog?${qParams.toString()}`, { method: 'GET' }, 2200);
-
-      if (liveResponse && liveResponse.ok) {
-        const json = await liveResponse.json();
-        if (Array.isArray(json.products) && json.products.length > 0) {
-          const sanitizedProducts = json.products.map((item: any, idx: number) =>
-            ensureSafeB2BProduct(item, idx)
-          );
-          const result: B2BCatalogResponse = {
-            products: sanitizedProducts,
-            totalCount: json.totalRecords || 2749,
-            hasMore: page * limit < (json.totalRecords || 2749),
-            page,
-            source: 'live',
-            metrics: {
-              activeBuyers: 15420,
-              verifiedSuppliers: 3105,
-              totalTradeVol: '6.5 Crore+',
-              bdtSalesVolume: '65,000,000 BDT',
-            },
-          };
-          setCached(cacheKey, result);
-          return result;
+      if (failoverRes.status === 'fulfilled' && failoverRes.value.items.length > 0) {
+        rawLiveCandidates.push(...failoverRes.value.items);
+        if (resolvedSource !== 'live') {
+          resolvedSource = failoverRes.value.source === 'cache' ? 'cached' : 'live';
         }
       }
-    } catch (e) {
-      console.info('[NexusApi] Live catalog stream switched to local fail-safe transformer pipeline');
+
+      liveMergedTop = rawLiveCandidates
+        .filter((item) => !isDummyOrPlaceholderProduct(item))
+        .map((item, idx) => ensureSafeB2BProduct(item, idx));
     }
 
-    // Normalized Master Stream
-    const allProducts = initializeMasterNormalizedCatalog();
+    // Deduplicate and merge: live pulled items FIRST at the top, followed by the full production catalog
+    const seenIds = new Set<string>();
+    const seenSkus = new Set<string>();
+    const seenTitles = new Set<string>();
+    const mergedCatalog: B2BProduct[] = [];
+
+    for (const item of [...liveMergedTop, ...baseCatalog]) {
+      if (isDummyOrPlaceholderProduct(item)) continue;
+      const idKey = (item.id || '').toLowerCase().trim();
+      const skuKey = (item.sku || '').toLowerCase().trim();
+      const titleKey = (item.title || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      if ((idKey && seenIds.has(idKey)) || (skuKey && seenSkus.has(skuKey)) || (titleKey && seenTitles.has(titleKey))) {
+        continue;
+      }
+      if (idKey) seenIds.add(idKey);
+      if (skuKey) seenSkus.add(skuKey);
+      if (titleKey) seenTitles.add(titleKey);
+      mergedCatalog.push(item);
+    }
 
     // Client-side filtering
-    let filtered = [...allProducts];
+    let filtered = [...mergedCatalog];
 
     // Division filter
     if (params.division && params.division !== 'all') {
@@ -544,7 +620,7 @@ export const nexusApi = {
       totalCount: filtered.length,
       hasMore,
       page,
-      source: 'fallback',
+      source: resolvedSource,
       metrics: {
         activeBuyers: 15420,
         verifiedSuppliers: 3105,

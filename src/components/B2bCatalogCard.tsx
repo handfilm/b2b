@@ -21,6 +21,7 @@ import {
 import { B2bCatalogProduct, CurrencyConfig } from '../types';
 import { ProductImageCarousel } from './ProductImageCarousel';
 import { getCatalogImageUrl } from '../utils/imageUrl';
+import { isArutemikaProduct } from '../utils/catalogEntityPolicy';
 
 interface B2bCatalogCardProps {
   product: B2bCatalogProduct;
@@ -54,16 +55,29 @@ export const B2bCatalogCard: React.FC<B2bCatalogCardProps> = ({
   const lowestConverted = (lowestPriceUSD * currency.rate).toFixed(2);
   const highestConverted = (highestPriceUSD * currency.rate).toFixed(2);
 
-  // Strict RAWx capitalization (never "Rowx" or "RAWX")
+  const isArutemika = isArutemikaProduct(product);
+
+  // Strict entity separation: Arutemika is NEVER tagged RAWx; RAWx is NEVER tagged Arutemika.
   const normalizedBrandLabel = (() => {
+    if (isArutemika) return 'Arutemika';
     const raw = (product.brand || '').trim();
-    if (!raw || /^r[ao]wx$/i.test(raw)) return 'RAWx';
+    if (!raw || /^r[ao]wx$/i.test(raw) || /arutemika/i.test(raw)) return 'RAWx';
     return raw.replace(/\br[ao]wx\b/gi, 'RAWx');
   })();
 
-  const isLeatherOrHardware = /leather|cowhide|calfskin|brass|316l|516ss|hardware|tote|duffle|boot|wallet|bag/i.test(
-    `${product.title || ''} ${product.divisionSlug || ''} ${product.divisionTitle || ''}`
-  );
+  const isLeatherOrHardware =
+    isArutemika ||
+    /leather|cowhide|calfskin|brass|316l|516ss|hardware|tote|duffle|boot|wallet|bag/i.test(
+      `${product.title || ''} ${product.divisionSlug || ''} ${product.divisionTitle || ''}`
+    );
+
+  const safeDivisionLabel = isArutemika
+    ? 'arutemika.com · Independent Exporter'
+    : product.divisionTitle && !/arutemika/i.test(product.divisionTitle)
+    ? product.divisionTitle
+    : isLeatherOrHardware
+    ? 'RAWx Leather & Hardware'
+    : 'RAWx Apparel & Knitwear';
 
   const handleCardClick = () => {
     onSelectProduct(product);
@@ -127,17 +141,29 @@ export const B2bCatalogCard: React.FC<B2bCatalogCardProps> = ({
             className="absolute inset-x-0 top-0 p-3 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-start justify-between pointer-events-none z-20"
           >
             <div className="flex flex-wrap gap-1.5 items-center">
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#e11d48]/90 text-white border border-[#e11d48] backdrop-blur-md font-mono shadow-xs tracking-tight">
+              <span
+                className={`text-[10px] font-black px-2 py-0.5 rounded-full backdrop-blur-md font-mono shadow-xs tracking-tight ${
+                  isArutemika
+                    ? 'bg-amber-600/95 text-white border border-amber-400/70'
+                    : 'bg-[#e11d48]/90 text-white border border-[#e11d48]'
+                }`}
+              >
                 {normalizedBrandLabel}
               </span>
-              {product.club ? (
+              {product.club && !isArutemika ? (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0a0a0a]/85 text-[#10b981] border border-[#10b981]/45 backdrop-blur-md shadow-xs">
                   {product.club}
                 </span>
               ) : (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0a0a0a]/85 text-[#10b981] border border-[#10b981]/40 backdrop-blur-md shadow-xs flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3 text-[#10b981] shrink-0" />
-                  <span>{product.exportComplianceStatus || 'Tokyo Standard'}</span>
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0a0a0a]/85 backdrop-blur-md shadow-xs flex items-center gap-1 ${
+                    isArutemika
+                      ? 'text-amber-300 border border-amber-500/45'
+                      : 'text-[#10b981] border border-[#10b981]/40'
+                  }`}
+                >
+                  <ShieldCheck className={`w-3 h-3 shrink-0 ${isArutemika ? 'text-amber-400' : 'text-[#10b981]'}`} />
+                  <span>{isArutemika ? 'Independent Exporter' : product.exportComplianceStatus || 'Tokyo Standard'}</span>
                 </span>
               )}
             </div>
@@ -162,12 +188,20 @@ export const B2bCatalogCard: React.FC<B2bCatalogCardProps> = ({
             className="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-black/95 via-black/80 to-transparent pointer-events-none z-10"
           >
             <div className="flex items-center gap-1.5 mb-0.5">
-              <span className="text-[9.5px] font-mono font-black text-[#e11d48] tracking-tight shrink-0">
+              <span
+                className={`text-[9.5px] font-mono font-black tracking-tight shrink-0 ${
+                  isArutemika ? 'text-amber-400' : 'text-[#e11d48]'
+                }`}
+              >
                 {normalizedBrandLabel}
               </span>
               <span aria-hidden="true" className="text-zinc-500 text-[9px]">·</span>
               <span className="text-[9.5px] font-mono text-zinc-400 truncate">
-                {isLeatherOrHardware ? 'Full-Grain · Zero Synthetic PU' : '220–300 GSM Combed Cotton'}
+                {isArutemika
+                  ? 'Independent Real Leather Exporter · arutemika.com'
+                  : isLeatherOrHardware
+                  ? 'Full-Grain · Zero Synthetic PU'
+                  : '220–300 GSM Combed Cotton'}
               </span>
             </div>
             <p className="text-white text-xs sm:text-sm font-black truncate drop-shadow-md tracking-tight">
@@ -213,9 +247,9 @@ export const B2bCatalogCard: React.FC<B2bCatalogCardProps> = ({
             {/* Title & Specs line */}
             <div>
               <div className="flex items-center justify-between text-[9px] font-mono text-emerald-400 mb-0.5">
-                <span className="uppercase font-bold flex items-center gap-1">
-                  <Sparkles className="w-2.5 h-2.5 text-emerald-400" />
-                  <span>{product.divisionTitle || product.divisionSlug || 'Export RMG Cluster'}</span>
+                <span className={`uppercase font-bold flex items-center gap-1 ${isArutemika ? 'text-amber-400' : 'text-emerald-400'}`}>
+                  <Sparkles className={`w-2.5 h-2.5 ${isArutemika ? 'text-amber-400' : 'text-emerald-400'}`} />
+                  <span>{safeDivisionLabel}</span>
                 </span>
                 <span className="text-slate-400">HS {product.hsCode || '6109.10'}</span>
               </div>
@@ -224,11 +258,13 @@ export const B2bCatalogCard: React.FC<B2bCatalogCardProps> = ({
               </h4>
               <div className="text-[10px] text-slate-300 font-mono flex items-center justify-between mt-0.5">
                 <span className="truncate max-w-[200px] text-slate-300">
-                  {product.specifications?.[0]?.value ||
-                    product.materials?.[0] ||
-                    (isLeatherOrHardware
-                      ? 'Full-Grain Leather · Solid Brass / 316L–516SS'
-                      : '220–300 GSM Combed Cotton · 1,000m / 3d')}
+                  {isArutemika
+                    ? 'Tech Provider: HANDS & HEAD'
+                    : product.specifications?.[0]?.value ||
+                      product.materials?.[0] ||
+                      (isLeatherOrHardware
+                        ? 'Full-Grain Leather · Solid Brass / 316L–516SS'
+                        : '220–300 GSM Combed Cotton · 1,000m / 3d')}
                 </span>
                 <span className="text-emerald-400 shrink-0">Lead: {product.leadTimeDays || 25}d</span>
               </div>

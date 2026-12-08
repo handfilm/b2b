@@ -543,13 +543,14 @@ export const MASTER_FEDERATED_PRODUCTS: Product[] = [
     deliveryDate: 'Delivery in 20 days',
   },
 
-  // 12. arutemika.com (Japan Wholesale Atelier)
+  // 12. arutemika.com (Independent Real Leather Exporter)
   {
     id: 'artm-01',
-    title: 'Hand-Lasted Goodyear Welted Japanese Horween Chromexcel Leather Service Boot',
+    brand: 'Arutemika',
+    title: 'Arutemika Hand-Lasted Goodyear Welted Full-Grain Leather Service Boot',
     categoryId: 'leather-footwear',
     hsCode: '6403.51.00',
-    description: 'Benchmade in Arutemika footwear atelier. 360-degree Goodyear welted on English Dainite rubber studded outsoles with veg-tan leather footbed and cork infill.',
+    description: 'Benchmade by Arutemika (arutemika.com), an independent real leather exporter. 360-degree Goodyear welted on English Dainite rubber studded outsoles with veg-tan leather footbed and cork infill.',
     moq: 60,
     unit: 'Pairs',
     priceTiers: [
@@ -560,13 +561,13 @@ export const MASTER_FEDERATED_PRODUCTS: Product[] = [
     leadTimeDays: 35,
     portOfLoading: 'Chattogram Port (CGP) or DAC Air Express',
     incoterms: ['FOB', 'CIF', 'EXW'],
-    certifications: ['Arutemika Atelier', 'Goodyear Welt Association', 'ISO 9001'],
-    supplierId: 'sup-apex',
-    supplierName: 'Arutemika Atelier (Japan Guild)',
+    certifications: ['Arutemika Independent Export', 'Goodyear Welt Association', 'ISO 9001'],
+    supplierId: 'sup-arutemika',
+    supplierName: 'Arutemika (arutemika.com) · Independent Real Leather Exporter',
     supplierVerified: true,
     supplierRating: 4.98,
-    images: [],
-    image: null,
+    images: ['/12. arutemika.com (Japan Wholesale Atelier) .jpg'],
+    image: '/12. arutemika.com (Japan Wholesale Atelier) .jpg',
     specifications: [
       { label: 'Construction', value: '360° Goodyear Storm Welt' },
       { label: 'Outsole', value: 'English Dainite Studded Sole' },
@@ -579,13 +580,14 @@ export const MASTER_FEDERATED_PRODUCTS: Product[] = [
     customizationOffered: true,
     sourceDomain: 'arutemika.com',
     divisionSlug: 'flagship-leather',
-    divisionTitle: 'Flagship Leather Atelier',
-    sku: 'RAWX-7209',
+    divisionTitle: 'Arutemika · Independent Leather Exporter',
+    provenance: 'Independent Real Leather Exporter · Tech Provider: HANDS & HEAD',
+    sku: 'ARTM-7209',
     reorderRate: 72,
     totalSold: 24000,
     deliveryDate: 'Delivery in 35 days',
     bestseller: true,
-    trendingRank: '#1 Luxury Footwear',
+    trendingRank: '#1 Independent Leather Export',
   },
 ];
 

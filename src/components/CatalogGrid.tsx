@@ -1,8 +1,9 @@
-import React, { useRef, useEffect } from 'react';
-import { Loader2, Sparkles, Filter, RefreshCw, Layers } from 'lucide-react';
+import React, { useRef, useEffect, useMemo } from 'react';
+import { Loader2, Filter, Layers, ExternalLink, ShieldCheck } from 'lucide-react';
 import { ProductCard } from './ProductCard';
 import { Product, CurrencyConfig } from '../types';
 import { useI18n } from '../context/I18nContext';
+import { isArutemikaProduct, isDummyOrPlaceholderProduct } from '../utils/catalogEntityPolicy';
 
 interface CatalogGridProps {
   products: Product[];
@@ -58,6 +59,20 @@ export const CatalogGrid: React.FC<CatalogGridProps> = ({
     observer.observe(sentinelRef.current);
     return () => observer.disconnect();
   }, [onLoadMore, isLoadingMore, hasMore, isLoading]);
+
+  const { rawxProducts, arutemikaProducts } = useMemo(() => {
+    const clean = products.filter((p) => !isDummyOrPlaceholderProduct(p));
+    const rawx: Product[] = [];
+    const arutemika: Product[] = [];
+    for (const item of clean) {
+      if (isArutemikaProduct(item)) {
+        arutemika.push(item);
+      } else {
+        rawx.push(item);
+      }
+    }
+    return { rawxProducts: rawx, arutemikaProducts: arutemika };
+  }, [products]);
 
   // Glassmorphic Skeleton Loader (1:1 Square Grid)
   if (isLoading && products.length === 0) {
@@ -135,24 +150,86 @@ export const CatalogGrid: React.FC<CatalogGridProps> = ({
   }
 
   return (
-    <div id="catalog-grid-container" className="space-y-4">
-      {/* 1:1 Aspect Ratio Products Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
-        {products.map((product) => (
-          <ProductCard
-            key={product.id}
-            product={product}
-            currency={currency}
-            onSelectProduct={onSelectProduct}
-            onRequestSample={onRequestSample}
-            onInquire={onInquire}
-            onOpenAiAssistant={onOpenAiAssistant}
-            onAddToTechPack={onAddToTechPack}
-            onProcureDirect={onProcureDirect}
-            theme={theme}
-          />
-        ))}
-      </div>
+    <div id="catalog-grid-container" className="space-y-8">
+      {/* Primary RAWx Production Catalog Grid */}
+      {rawxProducts.length > 0 && (
+        <div
+          id="rawx-production-catalog-grid"
+          className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5"
+        >
+          {rawxProducts.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              currency={currency}
+              onSelectProduct={onSelectProduct}
+              onRequestSample={onRequestSample}
+              onInquire={onInquire}
+              onOpenAiAssistant={onOpenAiAssistant}
+              onAddToTechPack={onAddToTechPack}
+              onProcureDirect={onProcureDirect}
+              theme={theme}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Independent Real Leather Exporter Section: Arutemika (arutemika.com) */}
+      {arutemikaProducts.length > 0 && (
+        <section
+          id="arutemika-independent-catalog-section"
+          aria-label="Arutemika Independent Real Leather Exporter"
+          className={`rounded-2xl border p-4 sm:p-5 space-y-4 ${
+            isDark
+              ? 'bg-[#0d0e11] border-amber-500/25'
+              : 'bg-amber-50/40 border-amber-200'
+          }`}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-500/20">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-600/90 text-white">
+                  <ShieldCheck className="w-3 h-3" />
+                  <span>Arutemika</span>
+                </span>
+                <span className="text-[11px] font-mono text-amber-400 font-bold">
+                  arutemika.com · Independent Real Leather Exporter
+                </span>
+              </div>
+              <p className={`text-xs ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
+                Arutemika (<span className="font-mono text-amber-400">arutemika.com</span>) is an independent real leather exporter. HANDS &amp; HEAD collaborates strictly as its technology provider.
+              </p>
+            </div>
+
+            <a
+              href="https://arutemika.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 self-start sm:self-center px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-[11px] font-mono font-bold transition-colors shrink-0"
+            >
+              <span>arutemika.com</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
+            {arutemikaProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                currency={currency}
+                onSelectProduct={onSelectProduct}
+                onRequestSample={onRequestSample}
+                onInquire={onInquire}
+                onOpenAiAssistant={onOpenAiAssistant}
+                onAddToTechPack={onAddToTechPack}
+                onProcureDirect={onProcureDirect}
+                theme={theme}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Infinite Scroll Sentinel & Glassmorphic Loader */}
       <div

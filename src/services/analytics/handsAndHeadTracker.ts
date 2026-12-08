@@ -9,13 +9,15 @@
  * Supports all ecosystem storefronts: handsandhead.com, storyboard, d2c, b2b, rawx.
  */
 
+import { isDummyOrPlaceholderProduct } from '../../utils/catalogEntityPolicy';
+
 export const PRIMARY_API = 'https://admin.handsandhead.com/api';
 export const BACKUP_API = 'https://handsandhead.ai.studio/api';
 
 export const ATTRIBUTION_STORAGE_KEY = 'hh_attribution_v1';
 export const PAGE_VIEW_SENT_KEY = 'hh_pageview_sent_v1';
 export const PENDING_QUEUE_STORAGE_KEY = 'hh_pending_sync_queue_v1';
-export const PUBLIC_CATALOG_CACHE_KEY = 'hh_public_catalog_cache_v1';
+export const PUBLIC_CATALOG_CACHE_KEY = 'hh_public_catalog_cache_v2';
 
 const FAILOVER_TIMEOUT_MS = 3000;
 const MAX_QUEUE_SIZE = 100;
@@ -657,19 +659,18 @@ export async function fetchPublicCatalogWithFailover<T = Record<string, unknown>
 
   const extractItems = (json: unknown): { items: T[]; totalCount: number } => {
     if (Array.isArray(json)) {
-      return { items: json as T[], totalCount: json.length };
+      const clean = (json as T[]).filter((item) => !isDummyOrPlaceholderProduct(item));
+      return { items: clean, totalCount: clean.length };
     }
     if (json && typeof json === 'object') {
       const obj = json as Record<string, unknown>;
+      if (typeof obj.count === 'number' && obj.count === 0) {
+        return { items: [], totalCount: 0 };
+      }
       const list = (obj.products || obj.items || obj.catalog || obj.data) as T[] | undefined;
       if (Array.isArray(list)) {
-        const total =
-          typeof obj.totalCount === 'number'
-            ? obj.totalCount
-            : typeof obj.totalRecords === 'number'
-            ? obj.totalRecords
-            : list.length;
-        return { items: list, totalCount: total };
+        const clean = list.filter((item) => !isDummyOrPlaceholderProduct(item));
+        return { items: clean, totalCount: clean.length };
       }
     }
     return { items: [], totalCount: 0 };
@@ -713,17 +714,20 @@ export async function fetchPublicCatalogWithFailover<T = Record<string, unknown>
     // Fall through to cached localStorage snapshot
   }
 
-  // 3. Cached localStorage snapshot
+  // 3. Cached localStorage snapshot (re-filtered to block any stale dummy records)
   const cached = safeReadLocalStorage<{ items: T[]; totalCount: number; updatedAt: string }>(
     cacheKey
   );
   if (cached && Array.isArray(cached.items) && cached.items.length > 0) {
-    return {
-      items: cached.items,
-      totalCount: cached.totalCount || cached.items.length,
-      source: 'cache',
-      updatedAt: cached.updatedAt || null,
-    };
+    const cleanCached = cached.items.filter((item) => !isDummyOrPlaceholderProduct(item));
+    if (cleanCached.length > 0) {
+      return {
+        items: cleanCached,
+        totalCount: cleanCached.length,
+        source: 'cache',
+        updatedAt: cached.updatedAt || null,
+      };
+    }
   }
 
   return {
@@ -732,6 +736,58 @@ export async function fetchPublicCatalogWithFailover<T = Record<string, unknown>
     source: 'none',
     updatedAt: null,
   };
+}
+
+/**
+ * Fetches live pulled products from `GET /catalog.json`.
+ * - If `count === 0` or no valid non-dummy product records exist, returns `items: []`
+ *   so the full real production catalog grid displays immediately without disruption.
+ * - If `count > 0`, strips all test/dummy/placeholder entries and returns live items
+ *   ready to be merged at the top of the real catalog grid.
+ */
+export async function fetchLiveCatalogJson<T = Record<string, unknown>>(): Promise<{
+  count: number;
+  items: T[];
+  updatedAt: string | null;
+}> {
+  if (!isBrowser()) {
+    return { count: 0, items: [], updatedAt: null };
+  }
+  try {
+    const res = await fetchJsonWithTimeout<unknown>(
+      '/catalog.json',
+      { method: 'GET', headers: { Accept: 'application/json' } },
+      2400
+    );
+    if (!res.ok || !res.data || typeof res.data !== 'object') {
+      return { count: 0, items: [], updatedAt: null };
+    }
+    const obj = res.data as Record<string, unknown>;
+    if (typeof obj.count === 'number' && obj.count <= 0) {
+      return { count: 0, items: [], updatedAt: (obj.generatedAt as string) || null };
+    }
+
+    const rawList = (
+      Array.isArray(obj.items)
+        ? obj.items
+        : Array.isArray(obj.products)
+        ? obj.products
+        : Array.isArray(obj.catalog)
+        ? obj.catalog
+        : Array.isArray(obj.data)
+        ? obj.data
+        : []
+    ) as T[];
+
+    const cleanItems = rawList.filter((item) => !isDummyOrPlaceholderProduct(item));
+    return {
+      count: cleanItems.length,
+      items: cleanItems,
+      updatedAt: (obj.generatedAt as string) || (obj.updatedAt as string) || new Date().toISOString(),
+    };
+  } catch {
+    return { count: 0, items: [], updatedAt: null };
+  }
 }
 
 function extractWhatsAppContext(rawUrl: string, anchor: HTMLAnchorElement): {

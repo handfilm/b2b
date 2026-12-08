@@ -25,6 +25,7 @@ import { useInquiryCart } from '../context/InquiryCartContext';
 import { useI18n } from '../context/I18nContext';
 import { ProductImageCarousel } from './ProductImageCarousel';
 import { inferWingFromProduct, buildWhatsAppUrl } from '../config/wings';
+import { isArutemikaProduct } from '../utils/catalogEntityPolicy';
 
 interface ProductCardProps {
   product: Product;
@@ -89,17 +90,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const highestConverted = (highestPriceUSD * currency.rate).toFixed(2);
 
   const safeCategoryId = typeof product.categoryId === 'string' && product.categoryId ? product.categoryId : 'rmg-apparel';
-  const isLeatherOrHardware = productWing === 'leather' || productWing === 'hardware';
+  const isArutemika = isArutemikaProduct(product);
+  const isLeatherOrHardware = isArutemika || productWing === 'leather' || productWing === 'hardware';
 
-  // Strict RAWx capitalization (never "Rowx" or "RAWX")
+  // Strict entity separation: Arutemika is NEVER tagged RAWx; RAWx is NEVER tagged Arutemika.
   const normalizedBrandLabel = (() => {
+    if (isArutemika) return 'Arutemika';
     const raw = (product.brand || '').trim();
-    if (!raw || /^r[ao]wx$/i.test(raw)) return 'RAWx';
+    if (!raw || /^r[ao]wx$/i.test(raw) || /arutemika/i.test(raw)) return 'RAWx';
     return raw.replace(/\br[ao]wx\b/gi, 'RAWx');
   })();
 
   // Exact GSM / leather production spec description
-  const gsmSpec = product.materials?.[0]
+  const gsmSpec = isArutemika
+    ? 'Independent Real Leather Exporter · Tech Provider: HANDS & HEAD'
+    : product.materials?.[0]
     ? `${product.materials[0]} • ${isLeatherOrHardware ? 'Zero Synthetic PU' : '1,000m / 3 Days'}`
     : isLeatherOrHardware
     ? 'Full-Grain Leather • Solid Brass / 316L–516SS · Zero PU'
@@ -107,33 +112,38 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const categoryLabel = product.category || safeCategoryId.replace('-', ' ').toUpperCase();
 
-  // 1. Federated Division Title derivation
-  const resolvedDivisionTitle =
-    product.divisionTitle ||
-    (product.divisionSlug
-      ? FEDERATED_DIVISIONS.find((d) => d.slug === product.divisionSlug)?.divisionTitle
-      : undefined) ||
-    (product.sourceDomain === 'shop.handsandhead.com'
-      ? 'Commercial Knits & Blanks Hub'
-      : product.sourceDomain === 'arutemika.handsandhead.com'
-      ? 'Arutemika Leather Atelier'
-      : safeCategoryId === 'rmg-apparel'
-      ? 'RMG Knits & Apparel'
-      : safeCategoryId === 'jute-eco'
-      ? 'Golden Jute & Eco'
-      : safeCategoryId === 'leather-footwear'
-      ? 'Artisan Leather Goods'
-      : safeCategoryId === 'home-textiles'
-      ? 'Home Textiles & Terry'
-      : safeCategoryId === 'ceramics-tableware'
-      ? 'Ceramics & Tableware'
-      : safeCategoryId === 'agro-seafood'
-      ? 'Agro & Marine Cluster'
-      : safeCategoryId === 'pharmaceuticals'
-      ? 'Pharma & Formulation'
-      : safeCategoryId === 'handicrafts-brass'
-      ? 'Heritage Brass & Craft'
-      : 'Export Industrial Pavilion');
+  // 1. Federated Division Title derivation (strictly separated by entity)
+  const resolvedDivisionTitle = isArutemika
+    ? 'arutemika.com · Independent Exporter'
+    : (() => {
+        const candidate =
+          product.divisionTitle ||
+          (product.divisionSlug
+            ? FEDERATED_DIVISIONS.find((d) => d.slug === product.divisionSlug)?.divisionTitle
+            : undefined);
+        if (candidate && !/arutemika/i.test(candidate)) {
+          return candidate;
+        }
+        return product.sourceDomain === 'shop.handsandhead.com'
+          ? 'Commercial Knits & Blanks Hub'
+          : safeCategoryId === 'rmg-apparel'
+          ? 'RAWx Apparel & Knitwear'
+          : safeCategoryId === 'jute-eco'
+          ? 'Golden Jute & Eco'
+          : safeCategoryId === 'leather-footwear'
+          ? 'RAWx Leather & Hardware'
+          : safeCategoryId === 'home-textiles'
+          ? 'Home Textiles & Terry'
+          : safeCategoryId === 'ceramics-tableware'
+          ? 'Ceramics & Tableware'
+          : safeCategoryId === 'agro-seafood'
+          ? 'Agro & Marine Cluster'
+          : safeCategoryId === 'pharmaceuticals'
+          ? 'Pharma & Formulation'
+          : safeCategoryId === 'handicrafts-brass'
+          ? 'Heritage Brass & Craft'
+          : 'RAWx Export Pavilion';
+      })();
 
   // 2. Certification Status derivation
   const certList =
@@ -248,16 +258,32 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             className="absolute inset-x-0 top-0 p-3 bg-gradient-to-b from-black/85 via-black/40 to-transparent flex items-start justify-between pointer-events-none z-20"
           >
             <div className="flex flex-wrap gap-1.5 items-center">
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#e11d48]/90 text-white border border-[#e11d48] backdrop-blur-md font-mono shadow-xs tracking-tight">
+              <span
+                className={`text-[10px] font-black px-2 py-0.5 rounded-full backdrop-blur-md font-mono shadow-xs tracking-tight ${
+                  isArutemika
+                    ? 'bg-amber-600/95 text-white border border-amber-400/70'
+                    : 'bg-[#e11d48]/90 text-white border border-[#e11d48]'
+                }`}
+              >
                 {normalizedBrandLabel}
               </span>
-              {product.club ? (
+              {product.club && !isArutemika ? (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/75 text-amber-300 border border-amber-400/40 backdrop-blur-md shadow-xs">
                   {product.club}
                 </span>
               ) : (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/75 text-emerald-300 border border-emerald-500/40 backdrop-blur-md shadow-xs flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md shadow-xs flex items-center gap-1 ${
+                    isArutemika
+                      ? 'text-amber-300 border border-amber-500/40'
+                      : 'text-emerald-300 border border-emerald-500/40'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full animate-pulse ${
+                      isArutemika ? 'bg-amber-400' : 'bg-emerald-400'
+                    }`}
+                  />
                   {resolvedDivisionTitle}
                 </span>
               )}
@@ -289,12 +315,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             className="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-black/95 via-black/80 to-transparent pointer-events-none z-10"
           >
             <div className="flex items-center gap-1.5 mb-0.5">
-              <span className="text-[9.5px] font-mono font-black text-[#e11d48] tracking-tight shrink-0">
+              <span
+                className={`text-[9.5px] font-mono font-black tracking-tight shrink-0 ${
+                  isArutemika ? 'text-amber-400' : 'text-[#e11d48]'
+                }`}
+              >
                 {normalizedBrandLabel}
               </span>
               <span aria-hidden="true" className="text-zinc-500 text-[9px]">·</span>
               <span className="text-[9.5px] font-mono text-zinc-400 truncate">
-                {isLeatherOrHardware ? 'Full-Grain · Zero Synthetic PU' : '220–300 GSM Combed Cotton'}
+                {isArutemika
+                  ? 'Independent Real Leather Exporter · arutemika.com'
+                  : isLeatherOrHardware
+                  ? 'Full-Grain · Zero Synthetic PU'
+                  : '220–300 GSM Combed Cotton'}
               </span>
             </div>
             <p className="text-white text-xs sm:text-sm font-black truncate drop-shadow-md tracking-tight">

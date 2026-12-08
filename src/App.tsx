@@ -81,6 +81,7 @@ import { FEDERATED_DIVISIONS } from './data/divisions';
 import { nexusApi } from './services/nexusApi';
 import { generateRandomTradeEvent } from './services/realtimeEngine';
 import { getTranslation } from './i18n/translations';
+import { isArutemikaProduct } from './utils/catalogEntityPolicy';
 import {
   Filter,
   Building2,
@@ -509,7 +510,16 @@ const AppContent: React.FC = () => {
   const displayedProducts = useMemo(() => {
     let result = nexosFilteredProducts;
     if (selectedDomainSource !== 'all') {
-      result = result.filter((p) => p.sourceDomain === selectedDomainSource);
+      if (selectedDomainSource === 'arutemika.handsandhead.com') {
+        result = result.filter(
+          (p) =>
+            isArutemikaProduct(p) ||
+            p.sourceDomain === 'arutemika.com' ||
+            p.sourceDomain === 'arutemika.handsandhead.com'
+        );
+      } else {
+        result = result.filter((p) => p.sourceDomain === selectedDomainSource && !isArutemikaProduct(p));
+      }
     }
     if (supplierFilter) {
       result = result.filter((p) => p.supplierId === supplierFilter);
