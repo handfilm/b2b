@@ -26,7 +26,9 @@ import {
 import { B2bCatalogCategory, B2bCatalogProduct, CurrencyConfig } from '../types';
 import { B2bCatalogCard } from '../components/B2bCatalogCard';
 import { B2bProductDetailModal } from '../components/B2bProductDetailModal';
+import { ArutemikaMoldCard } from '../components/CatalogGrid';
 import { isArutemikaProduct, isDummyOrPlaceholderProduct } from '../utils/catalogEntityPolicy';
+import { useArutemikaExportCatalog } from '../hooks/useArutemikaExportCatalog';
 
 interface B2bCatalogPageProps {
   currentPath: string;
@@ -288,6 +290,7 @@ export const B2bCatalogPage: React.FC<B2bCatalogPageProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'moq-asc'>('featured');
   const [activeModalProduct, setActiveModalProduct] = useState<B2bCatalogProduct | null>(null);
+  const { items: arutemikaExportItems } = useArutemikaExportCatalog();
 
   // Sync state when currentPath changes (e.g. user hits back/forward or route change)
   useEffect(() => {
@@ -296,6 +299,13 @@ export const B2bCatalogPage: React.FC<B2bCatalogPageProps> = ({
 
     // If a product slug is in the URL, open its modal
     if (pathParts.productSlug) {
+      const liveArutemikaMatch = arutemikaExportItems.find(
+        (item) => item.asProduct.slug === pathParts.productSlug
+      );
+      if (liveArutemikaMatch) {
+        setActiveModalProduct(liveArutemikaMatch.asProduct);
+        return;
+      }
       const prod = getCatalogProductBySlug(cat, pathParts.productSlug);
       if (prod && isAllowedCatalogItem(prod)) {
         setActiveModalProduct(prod);
@@ -305,7 +315,7 @@ export const B2bCatalogPage: React.FC<B2bCatalogPageProps> = ({
     } else {
       setActiveModalProduct(null);
     }
-  }, [currentPath, pathParts]);
+  }, [currentPath, pathParts, arutemikaExportItems]);
 
   // Subcategories for current category
   const subcategories = useMemo(() => {
@@ -314,15 +324,51 @@ export const B2bCatalogPage: React.FC<B2bCatalogPageProps> = ({
     );
   }, [activeCategorySlug]);
 
-  // Filtered products list (UI-layer compliance filter excludes vector club graphics, mismatched assets, and synthetic Arutemika filler cards)
-  const products = useMemo(() => {
+  // Filtered non-Arutemika products list (UI-layer compliance filter excludes vector club graphics and mismatched assets)
+  const rawxProducts = useMemo(() => {
     return getCatalogProducts({
       categorySlug: activeCategorySlug,
       subcategorySlug: activeSubcategorySlug !== 'all' ? activeSubcategorySlug : undefined,
       query: searchQuery,
       sortBy: sortBy === 'featured' ? undefined : sortBy,
-    }).filter((item) => isAllowedCatalogItem(item));
+    }).filter((item) => !isArutemikaProduct(item) && isAllowedCatalogItem(item));
   }, [activeCategorySlug, activeSubcategorySlug, searchQuery, sortBy]);
+
+  // Live Arutemika MOLD # items filtered by active category, subcategory, search query, and sort order
+  const visibleArutemikaItems = useMemo(() => {
+    let filtered = arutemikaExportItems.filter((item) => {
+      if (activeCategorySlug !== 'all') {
+        if (activeCategorySlug === 'leather-bags') {
+          if (item.categorySlug !== 'leather-bags') return false;
+        } else if (activeCategorySlug === 'accessories') {
+          if (item.categorySlug !== 'accessories') return false;
+        } else {
+          return false;
+        }
+      }
+      if (activeSubcategorySlug !== 'all' && item.subcategorySlug !== activeSubcategorySlug) {
+        return false;
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const haystack = `${item.title} ${item.moldNumber} ${item.leatherSpec} ${item.hsCode} ${item.description}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (sortBy === 'price-asc') {
+      filtered = [...filtered].sort((a, b) => a.minPriceUSD - b.minPriceUSD);
+    } else if (sortBy === 'price-desc') {
+      filtered = [...filtered].sort((a, b) => b.minPriceUSD - a.minPriceUSD);
+    } else if (sortBy === 'moq-asc') {
+      filtered = [...filtered].sort((a, b) => a.moq - b.moq);
+    }
+
+    return filtered;
+  }, [arutemikaExportItems, activeCategorySlug, activeSubcategorySlug, searchQuery, sortBy]);
+
+  const totalDisplayedStyles = rawxProducts.length + visibleArutemikaItems.length;
 
   // Handle top-level category switcher click
   const handleSelectCategory = (catSlug: string) => {
@@ -504,7 +550,7 @@ export const B2bCatalogPage: React.FC<B2bCatalogPageProps> = ({
             {/* Results count & Sort dropdown */}
             <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto text-xs">
               <span className="text-slate-400 font-mono">
-                Showing <strong className="text-white">{products.length}</strong> styles
+                Showing <strong className="text-white">{totalDisplayedStyles}</strong> styles
               </span>
 
               <div className="flex items-center gap-1.5">
@@ -526,7 +572,7 @@ export const B2bCatalogPage: React.FC<B2bCatalogPageProps> = ({
         </div>
 
         {/* Product Cards Grid */}
-        {products.length === 0 ? (
+        {totalDisplayedStyles === 0 ? (
           <div className="py-20 text-center rounded-3xl bg-white/[0.02] border border-dashed border-white/10 p-8 space-y-4">
             <Package className="w-12 h-12 text-slate-500 mx-auto" />
             <h3 className="text-lg font-bold text-white">No products found in this selection</h3>
@@ -547,47 +593,49 @@ export const B2bCatalogPage: React.FC<B2bCatalogPageProps> = ({
           </div>
         ) : (
           <div className="space-y-8">
-            {products.some((p) => !isArutemikaProduct(p)) && (
+            {rawxProducts.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {products
-                  .filter((p) => !isArutemikaProduct(p))
-                  .map((product) => (
-                    <B2bCatalogCard
-                      key={product.id}
-                      product={product}
-                      currency={currency}
-                      onSelectProduct={handleSelectProduct}
-                      onRequestSample={onRequestSample}
-                      onRequestTechPack={onRequestTechPack}
-                      onAddToCart={onAddToCart}
-                    />
-                  ))}
+                {rawxProducts.map((product) => (
+                  <B2bCatalogCard
+                    key={product.id}
+                    product={product}
+                    currency={currency}
+                    onSelectProduct={handleSelectProduct}
+                    onRequestSample={onRequestSample}
+                    onRequestTechPack={onRequestTechPack}
+                    onAddToCart={onAddToCart}
+                  />
+                ))}
               </div>
             )}
 
-            {products.some((p) => isArutemikaProduct(p)) && (
-              <section className="rounded-2xl border border-amber-500/25 bg-[#0d0e11] p-5 space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-500/20">
-                  <div className="space-y-1">
+            {visibleArutemikaItems.length > 0 && (
+              <section
+                id="arutemika-independent-catalog-section"
+                aria-label="ARUTEMIKA (arutemika.com) — Independent Real Leather Exporter (Est. 1998)"
+                className="border border-white/15 bg-[#0a0a0a] p-5 space-y-5"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/15">
+                  <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-600/90 text-white">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-0.5 bg-[#10b981] text-[#0a0a0a]">
                         <ShieldCheck className="w-3 h-3" />
-                        <span>Arutemika</span>
+                        <span>ARUTEMIKA</span>
                       </span>
-                      <span className="text-[11px] font-mono text-amber-400 font-bold">
-                        arutemika.com · Independent Real Leather Exporter
+                      <span className="text-[11px] font-mono font-bold text-[#e11d48] uppercase tracking-wide">
+                        Live MOLD # Export Registry
                       </span>
                     </div>
-                    <p className="text-xs text-zinc-400">
-                      Arutemika (<span className="font-mono text-amber-400">arutemika.com</span>) is an independent real leather exporter. HANDS &amp; HEAD collaborates strictly as its technology provider.
-                    </p>
+                    <h3 className="text-xs sm:text-sm font-mono font-bold text-white leading-snug">
+                      ARUTEMIKA (arutemika.com) — Independent Real Leather Exporter (Est. 1998) · Digital Platform Powered by HANDS &amp; HEAD
+                    </h3>
                   </div>
 
                   <a
                     href="https://arutemika.com"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 self-start sm:self-center px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-[11px] font-mono font-bold transition-colors shrink-0"
+                    className="inline-flex items-center gap-1.5 self-start sm:self-center px-3 py-1.5 border border-[#10b981]/60 bg-[#10b981]/10 hover:bg-[#10b981]/20 text-[#10b981] text-[11px] font-mono font-bold transition-colors shrink-0"
                   >
                     <span>arutemika.com</span>
                     <ExternalLink className="w-3 h-3" />
@@ -595,19 +643,15 @@ export const B2bCatalogPage: React.FC<B2bCatalogPageProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                  {products
-                    .filter((p) => isArutemikaProduct(p))
-                    .map((product) => (
-                      <B2bCatalogCard
-                        key={product.id}
-                        product={product}
-                        currency={currency}
-                        onSelectProduct={handleSelectProduct}
-                        onRequestSample={onRequestSample}
-                        onRequestTechPack={onRequestTechPack}
-                        onAddToCart={onAddToCart}
-                      />
-                    ))}
+                  {visibleArutemikaItems.map((item) => (
+                    <ArutemikaMoldCard
+                      key={item.id}
+                      item={item}
+                      currency={currency}
+                      onSelectItem={(selected) => handleSelectProduct(selected.asProduct)}
+                      onRequestRfq={(selected) => onRequestSample(selected.asProduct)}
+                    />
+                  ))}
                 </div>
               </section>
             )}

@@ -1,9 +1,10 @@
-import React, { useRef, useEffect, useMemo } from 'react';
-import { Loader2, Filter, Layers, ExternalLink, ShieldCheck } from 'lucide-react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { Loader2, Filter, ExternalLink, ShieldCheck, Clock, FileCheck, X } from 'lucide-react';
 import { ProductCard } from './ProductCard';
 import { Product, CurrencyConfig } from '../types';
 import { useI18n } from '../context/I18nContext';
 import { isArutemikaProduct, isDummyOrPlaceholderProduct } from '../utils/catalogEntityPolicy';
+import { useArutemikaExportCatalog, ArutemikaExportItem } from '../hooks/useArutemikaExportCatalog';
 
 interface CatalogGridProps {
   products: Product[];
@@ -232,40 +233,190 @@ function isRestrictedBrandOrClubItem(item: Product): boolean {
   return hasCategoryToImageMismatch(item, imageTokens);
 }
 
-function sanitizeArutemikaProduct(item: Product): Product | null {
-  const title = (item.title || '').trim();
-  if (!title) return null;
-
-  // Purge synthetic filler titles in the Arutemika section
-  if (SYNTHETIC_ARUTEMIKA_FILLER_TITLE_RX.test(title)) {
-    return null;
-  }
-
-  // Exclude costume/braided bracelets & cuffs; keep only verified Arutemika bags, briefcases, rolltops, belts, boots, shoes
-  if (/\b(bracelet|cuff)\b/i.test(title) || !GENUINE_ARUTEMIKA_CATEGORY_RX.test(title)) {
-    return null;
-  }
-
-  // Strip any cross-brand RAWx or blocked images from the secondary carousel array
-  const cleanImages = Array.isArray(item.images)
-    ? item.images.filter((src) => {
-        const token = normalizeMediaToken(src);
-        if (!token) return false;
-        if (/\br[ao]wx\b/i.test(token)) return false;
-        return !BLOCKED_VECTOR_AND_JUNK_IMAGE_PATTERNS.some((rx) => rx.test(token));
-      })
-    : undefined;
-
-  if (cleanImages && cleanImages.length > 0) {
-    return {
-      ...item,
-      image: item.image && cleanImages.includes(item.image) ? item.image : cleanImages[0],
-      images: cleanImages,
-    };
-  }
-
-  return item;
+export interface ArutemikaMoldCardProps {
+  item: ArutemikaExportItem;
+  currency: CurrencyConfig;
+  onRequestRfq: (item: ArutemikaExportItem) => void;
+  onSelectItem?: (item: ArutemikaExportItem) => void;
 }
+
+export const ArutemikaMoldCard: React.FC<ArutemikaMoldCardProps> = ({
+  item,
+  currency,
+  onRequestRfq,
+  onSelectItem,
+}) => {
+  const [isHovered, setIsHovered] = useState(false);
+  const [isTappedOpen, setIsTappedOpen] = useState(false);
+  const wasTouchRef = useRef(false);
+
+  const isOverlayActive = isHovered || isTappedOpen;
+
+  const formattedFobRange = useMemo(() => {
+    if (currency.code === 'USD' && item.fobPriceRange) {
+      return item.fobPriceRange;
+    }
+    const minConverted = (item.minPriceUSD * currency.rate).toFixed(2);
+    const maxConverted = (item.maxPriceUSD * currency.rate).toFixed(2);
+    if (minConverted === maxConverted) {
+      return `${currency.symbol}${minConverted}`;
+    }
+    return `${currency.symbol}${minConverted} – ${currency.symbol}${maxConverted}`;
+  }, [currency.code, currency.rate, currency.symbol, item.fobPriceRange, item.maxPriceUSD, item.minPriceUSD]);
+
+  const handleCardTouchStart = () => {
+    wasTouchRef.current = true;
+  };
+
+  const handleCardClick = () => {
+    if (wasTouchRef.current) {
+      wasTouchRef.current = false;
+      setIsTappedOpen((prev) => !prev);
+      return;
+    }
+    if (onSelectItem) {
+      onSelectItem(item);
+    } else {
+      onRequestRfq(item);
+    }
+  };
+
+  return (
+    <article
+      id={`arutemika-mold-card-${item.id}`}
+      tabIndex={0}
+      aria-label={`${item.moldNumber} ${item.title}`}
+      onTouchStart={handleCardTouchStart}
+      onMouseEnter={() => {
+        if (!wasTouchRef.current) setIsHovered(true);
+      }}
+      onMouseLeave={() => {
+        setIsHovered(false);
+      }}
+      onFocus={() => setIsHovered(true)}
+      onBlur={() => {
+        setIsHovered(false);
+        setIsTappedOpen(false);
+      }}
+      onClick={handleCardClick}
+      className="group relative aspect-[4/5] bg-[#0a0a0a] border border-white/20 hover:border-[#10b981] overflow-hidden cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-[#10b981] transition-colors duration-200"
+    >
+      {/* Clean Studio Bag / Leather Image */}
+      <img
+        src={item.imageUrl}
+        alt={item.title}
+        loading="lazy"
+        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+      />
+
+      {/* Top MOLD # Badge (Strictly NO RAWx / RAWx Bot / Sub-Venture Labels) */}
+      <div className="absolute inset-x-0 top-0 p-3 flex items-start justify-between gap-2 pointer-events-none z-10 bg-gradient-to-b from-[#0a0a0a]/85 via-[#0a0a0a]/35 to-transparent">
+        <span className="inline-flex items-center px-2.5 py-1 bg-[#0a0a0a]/95 border border-[#10b981] text-[#10b981] text-[10px] font-mono font-black tracking-wider uppercase">
+          {item.moldNumber}
+        </span>
+
+        {isTappedOpen && (
+          <button
+            type="button"
+            aria-label="Close specs"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsTappedOpen(false);
+              setIsHovered(false);
+            }}
+            className="pointer-events-auto p-1 bg-[#0a0a0a]/95 border border-white/25 text-white hover:border-[#e11d48] hover:text-[#e11d48] cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+
+      {/* Default View Bottom Bar: Title & FOB Price / MOQ */}
+      {!isOverlayActive && (
+        <div className="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/90 to-transparent pointer-events-none z-10 space-y-1.5">
+          <h4 className="text-white text-xs sm:text-sm font-black leading-snug line-clamp-2 tracking-tight">
+            {item.title}
+          </h4>
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <span className="text-xs sm:text-sm font-mono font-black text-[#10b981]">
+              FOB {formattedFobRange}
+            </span>
+            <span className="text-[10px] font-mono font-bold text-white bg-white/10 border border-white/20 px-2 py-0.5 shrink-0">
+              MOQ: {item.moq} {item.unit}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Hover (Desktop) & Tap (Mobile) Spec Overlay */}
+      {isOverlayActive && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="absolute inset-x-0 bottom-0 top-11 bg-[#0a0a0a]/95 backdrop-blur-md border-t-2 border-[#e11d48] p-3.5 flex flex-col justify-between z-20 text-white"
+        >
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+              <span className="text-[#10b981] font-black uppercase tracking-wider">
+                ARUTEMIKA · EST. 1998
+              </span>
+              <span className="text-zinc-400">HS {item.hsCode}</span>
+            </div>
+
+            <h4 className="text-xs sm:text-sm font-black leading-snug line-clamp-2 text-white">
+              {item.title}
+            </h4>
+
+            <div className="border-y border-white/15 py-2 space-y-1.5 font-mono text-[10.5px]">
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-zinc-400 uppercase shrink-0">Leather</span>
+                <span className="text-right text-zinc-100 font-semibold line-clamp-2">
+                  {item.leatherSpec}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400 uppercase shrink-0">Sample Lead</span>
+                <span className="text-[#10b981] font-bold inline-flex items-center gap-1">
+                  <Clock className="w-3 h-3" />
+                  <span>{item.sampleLeadTime}</span>
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-400 uppercase shrink-0">FOB / MOQ</span>
+                <span className="text-white font-bold">
+                  {formattedFobRange} · {item.moq} {item.unit}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-1.5 pt-2">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRequestRfq(item);
+              }}
+              className="w-full py-2 px-3 bg-[#e11d48] hover:bg-[#ff1e42] text-white text-[11px] font-mono font-black uppercase tracking-wide flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <FileCheck className="w-3.5 h-3.5" />
+              <span>Request Sample / RFQ</span>
+            </button>
+
+            <a
+              href={item.inspectUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full py-1.5 px-3 bg-[#0a0a0a] hover:bg-[#10b981]/15 border border-[#10b981]/60 text-[#10b981] text-[10.5px] font-mono font-bold flex items-center justify-center gap-1 transition-colors"
+            >
+              <span>Inspect on arutemika.com ↗</span>
+            </a>
+          </div>
+        </div>
+      )}
+    </article>
+  );
+};
 
 export const CatalogGrid: React.FC<CatalogGridProps> = ({
   products,
@@ -287,6 +438,7 @@ export const CatalogGrid: React.FC<CatalogGridProps> = ({
   const isDark = theme === 'dark';
   const { toDigits, lang } = useI18n();
   const isBn = lang === 'BN';
+  const { items: arutemikaExportItems } = useArutemikaExportCatalog();
 
   // IntersectionObserver for auto-infinite scrolling
   useEffect(() => {
@@ -305,26 +457,24 @@ export const CatalogGrid: React.FC<CatalogGridProps> = ({
     return () => observer.disconnect();
   }, [onLoadMore, isLoadingMore, hasMore, isLoading]);
 
-  const { rawxProducts, arutemikaProducts } = useMemo(() => {
+  const { rawxProducts, hasArutemikaScope } = useMemo(() => {
     const clean = products.filter(
       (p) => !isDummyOrPlaceholderProduct(p) && !isRestrictedBrandOrClubItem(p)
     );
     const rawx: Product[] = [];
-    const arutemika: Product[] = [];
     for (const item of clean) {
-      if (isArutemikaProduct(item)) {
-        const verified = sanitizeArutemikaProduct(item);
-        if (verified) {
-          arutemika.push(verified);
-        }
-      } else {
+      if (!isArutemikaProduct(item)) {
         rawx.push(item);
       }
     }
-    return { rawxProducts: rawx, arutemikaProducts: arutemika };
+    const arutemikaInFeed = products.some(
+      (p) => isArutemikaProduct(p) || p.categoryId === 'leather-footwear'
+    );
+    return { rawxProducts: rawx, hasArutemikaScope: arutemikaInFeed };
   }, [products]);
 
-  const visibleProductCount = rawxProducts.length + arutemikaProducts.length;
+  const visibleArutemikaItems = hasArutemikaScope ? arutemikaExportItems : [];
+  const visibleProductCount = rawxProducts.length + visibleArutemikaItems.length;
 
   // Compact Loading Banner (no blank skeleton card boxes)
   if (isLoading && products.length === 0) {
@@ -407,37 +557,33 @@ export const CatalogGrid: React.FC<CatalogGridProps> = ({
       )}
 
       {/* Independent Real Leather Exporter Section: Arutemika (arutemika.com) */}
-      {arutemikaProducts.length > 0 && (
+      {visibleArutemikaItems.length > 0 && (
         <section
           id="arutemika-independent-catalog-section"
-          aria-label="Arutemika Independent Real Leather Exporter"
-          className={`rounded-2xl border p-4 sm:p-5 space-y-4 ${
-            isDark
-              ? 'bg-[#0d0e11] border-amber-500/25'
-              : 'bg-amber-50/40 border-amber-200'
-          }`}
+          aria-label="ARUTEMIKA (arutemika.com) — Independent Real Leather Exporter (Est. 1998)"
+          className="border border-white/15 bg-[#0a0a0a] p-4 sm:p-5 space-y-5"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-500/20">
-            <div className="space-y-1">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/15">
+            <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-600/90 text-white">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-black uppercase tracking-wider px-2.5 py-0.5 bg-[#10b981] text-[#0a0a0a]">
                   <ShieldCheck className="w-3 h-3" />
-                  <span>Arutemika</span>
+                  <span>ARUTEMIKA</span>
                 </span>
-                <span className="text-[11px] font-mono text-amber-400 font-bold">
-                  arutemika.com · Independent Real Leather Exporter
+                <span className="text-[11px] font-mono font-bold text-[#e11d48] uppercase tracking-wide">
+                  Live MOLD # Export Registry
                 </span>
               </div>
-              <p className={`text-xs ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
-                Arutemika (<span className="font-mono text-amber-400">arutemika.com</span>) is an independent real leather exporter. HANDS &amp; HEAD collaborates strictly as its technology provider.
-              </p>
+              <h3 className="text-xs sm:text-sm font-mono font-bold text-white leading-snug">
+                ARUTEMIKA (arutemika.com) — Independent Real Leather Exporter (Est. 1998) · Digital Platform Powered by HANDS &amp; HEAD
+              </h3>
             </div>
 
             <a
               href="https://arutemika.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 self-start sm:self-center px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-[11px] font-mono font-bold transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 self-start sm:self-center px-3 py-1.5 border border-[#10b981]/60 bg-[#10b981]/10 hover:bg-[#10b981]/20 text-[#10b981] text-[11px] font-mono font-bold transition-colors shrink-0"
             >
               <span>arutemika.com</span>
               <ExternalLink className="w-3 h-3" />
@@ -445,18 +591,19 @@ export const CatalogGrid: React.FC<CatalogGridProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
-            {arutemikaProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
+            {visibleArutemikaItems.map((item) => (
+              <ArutemikaMoldCard
+                key={item.id}
+                item={item}
                 currency={currency}
-                onSelectProduct={onSelectProduct}
-                onRequestSample={onRequestSample}
-                onInquire={onInquire}
-                onOpenAiAssistant={onOpenAiAssistant}
-                onAddToTechPack={onAddToTechPack}
-                onProcureDirect={onProcureDirect}
-                theme={theme}
+                onSelectItem={(selected) => onSelectProduct(selected.asProduct)}
+                onRequestRfq={(selected) => {
+                  if (onRequestSample) {
+                    onRequestSample(selected.asProduct);
+                  } else {
+                    onInquire(selected.asProduct);
+                  }
+                }}
               />
             ))}
           </div>
