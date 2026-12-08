@@ -237,8 +237,15 @@ export const SellerOsMobileControl: React.FC = () => {
 
   return (
     <div className="md:hidden">
-      {/* Compact Mobile Seller OS Control Bar (above MobileHighTechDock) */}
-      <div className="fixed left-3 right-3 bottom-24 z-40 flex items-center gap-2 pointer-events-none">
+      {/* Compact Mobile Seller OS Control Bar (safely offset above MobileHighTechDock) */}
+      <div
+        className="fixed left-3 right-3 z-30 flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-none"
+        style={{
+          bottom: 'calc(var(--mobile-dock-height, 84px) + env(safe-area-inset-bottom, 0px) + 14px)',
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none',
+        }}
+      >
         <button
           type="button"
           onClick={() => {
@@ -246,9 +253,9 @@ export const SellerOsMobileControl: React.FC = () => {
             setIsOpen(true);
           }}
           aria-label="Open Seller OS Mobile Control"
-          className="pointer-events-auto min-h-[44px] px-3 py-2 bg-[#0a0a0a] border-2 border-[#e11d48] text-white shadow-2xl flex items-center gap-1.5 font-mono text-[11px] font-black uppercase tracking-wider active:scale-95 transition-transform cursor-pointer"
+          className="pointer-events-auto shrink-0 min-h-[40px] px-2.5 py-1.5 bg-[#0a0a0a] border-2 border-[#e11d48] text-white shadow-2xl flex items-center gap-1.5 font-mono text-[10.5px] font-black uppercase tracking-wider active:scale-95 transition-transform cursor-pointer whitespace-nowrap"
         >
-          <SlidersHorizontal className="w-4 h-4 text-[#10b981]" />
+          <SlidersHorizontal className="w-3.5 h-3.5 text-[#10b981]" />
           <span>Seller OS</span>
         </button>
 
@@ -266,9 +273,9 @@ export const SellerOsMobileControl: React.FC = () => {
             );
           }}
           aria-label="Pull Latest from AI Studio"
-          className="pointer-events-auto min-h-[44px] px-2.5 py-2 bg-[#0a0a0a] border border-[#10b981] text-[#10b981] shadow-2xl flex items-center gap-1.5 font-mono text-[10px] font-black uppercase tracking-wider active:scale-95 transition-transform cursor-pointer disabled:opacity-60"
+          className="pointer-events-auto shrink-0 min-h-[40px] px-2.5 py-1.5 bg-[#0a0a0a] border border-[#10b981] text-[#10b981] shadow-2xl flex items-center gap-1.5 font-mono text-[10px] font-black uppercase tracking-wider active:scale-95 transition-transform cursor-pointer disabled:opacity-60 whitespace-nowrap"
         >
-          <CloudDownload className={`w-3.5 h-3.5 ${isPulling ? 'animate-pulse' : ''}`} />
+          <CloudDownload className={`w-3.5 h-3.5 shrink-0 ${isPulling ? 'animate-pulse' : ''}`} />
           <span>Pull Latest from AI Studio</span>
         </button>
 
@@ -279,9 +286,9 @@ export const SellerOsMobileControl: React.FC = () => {
             setIsOpen(true);
           }}
           aria-label="Open BayXBengal 2,400+ Exporters Matcher"
-          className="pointer-events-auto min-h-[44px] px-2.5 py-2 bg-[#0a0a0a] border border-white/25 text-white shadow-2xl flex items-center gap-1 font-mono text-[10px] font-black uppercase tracking-wider active:scale-95 transition-transform cursor-pointer"
+          className="pointer-events-auto shrink-0 min-h-[40px] px-2.5 py-1.5 bg-[#0a0a0a] border border-white/25 text-white shadow-2xl flex items-center gap-1 font-mono text-[10px] font-black uppercase tracking-wider active:scale-95 transition-transform cursor-pointer whitespace-nowrap"
         >
-          <Building2 className="w-3.5 h-3.5 text-[#e11d48]" />
+          <Building2 className="w-3.5 h-3.5 text-[#e11d48] shrink-0" />
           <span>2,400+</span>
         </button>
       </div>

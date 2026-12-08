@@ -56,6 +56,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const [isHovered, setIsHovered] = useState(false);
   const [showSpecsOverlay, setShowSpecsOverlay] = useState(false);
   const [hoveredTierIndex, setHoveredTierIndex] = useState<number | null>(null);
+  const [hasBrokenMedia, setHasBrokenMedia] = useState(false);
 
   const { addToCart } = useInquiryCart();
 
@@ -155,19 +156,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const isDark = theme === 'dark';
 
-  const rawTitle = typeof product.title === 'string' ? product.title : 'HANDS & HEAD B2B Export Lot';
-  const cleanTitle = rawTitle
-    .replace(/^(Bulk Custom Batch|Rapid Turnaround Edition|Premium Export Spec|Eco-Wash Sustainable|Organic Certified Lot|High-Tensile Contract|Private Label Ready)\s*[•·-]\s*/i, '')
-    .trim();
-  const titleWords = cleanTitle.split(/\s+/).filter((w) => /^[a-zA-Z0-9]/.test(w));
-  const productInitials = (
-    titleWords.length >= 2
-      ? ((titleWords[0].replace(/[^a-zA-Z0-9]/g, '')[0] || '') + (titleWords[1].replace(/[^a-zA-Z0-9]/g, '')[0] || ''))
-      : cleanTitle.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2)
-  ).toUpperCase() || 'BD';
-
   const validImages = (product.images || []).filter((img): img is string => Boolean(img && typeof img === 'string' && img.trim()));
-  const hasImage = Boolean(product.image && typeof product.image === 'string' && product.image.trim()) || validImages.length > 0;
+  const primaryImages = validImages.length > 0
+    ? validImages
+    : product.image && typeof product.image === 'string' && product.image.trim()
+    ? [product.image.trim()]
+    : [];
+
+  if (primaryImages.length === 0 || hasBrokenMedia) {
+    return null;
+  }
+
+  const verifiedFallbackImage = isArutemika
+    ? '/Arutemika Artisan Full-Grain Cowhide Work Tote.jpg'
+    : isLeatherOrHardware
+    ? '/Full-Grain Cowhide Artisan Leather Belt (Solid Brass Buckle).jpg'
+    : '/300 GSM Ultra-Heavyweight Vintage Boxy Blank Tee.jpg';
 
   const handleCardClick = () => {
     onSelectProduct(product);
@@ -205,46 +209,24 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           : 'bg-white border border-slate-200 hover:border-[#E50914]/60 shadow-xs hover:shadow-xl'
       }`}
     >
-      {/* 1. PRODUCT MEDIA: High-Fidelity Carousel or Premium Brutalist Fallback UI */}
-      {!hasImage ? (
-        <div className="absolute inset-0 w-full h-full bg-zinc-950 border border-zinc-800 flex flex-col items-center justify-center p-6 text-center select-none relative overflow-hidden group/fallback">
-          {/* Subtle architectural grid pattern */}
-          <div
-            className="absolute inset-0 opacity-10 pointer-events-none"
-            style={{
-              backgroundImage: 'radial-gradient(circle at 1px 1px, #71717a 1px, transparent 0)',
-              backgroundSize: '16px 16px',
-            }}
-          />
-          {/* Persistent Soft Vignette */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/35 pointer-events-none" />
-
-          <div className="relative z-10 flex flex-col items-center justify-center space-y-2">
-            <span className="text-red-600 font-mono text-2xl uppercase font-black tracking-widest leading-none">
-              {productInitials}
-            </span>
-            <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest font-semibold border-t border-zinc-800/80 pt-2 px-2">
-              IMAGE PENDING
-            </span>
-          </div>
-        </div>
-      ) : (
-        <ProductImageCarousel
-          images={validImages.length > 0 ? validImages : [product.image!]}
-          title={product.title}
-          aspectRatioClass="aspect-square"
-          onCardClick={handleCardClick}
-          isParentHovered={isHovered}
-          angleBadgePosition="top-center"
-          paginationBottomClass="top-12 sm:top-14"
-          angleLabels={[
-            'Front Studio Cut',
-            product.frontPrint ? `Print: ${product.frontPrint}` : 'Chest Graphic Detail',
-            product.club ? `${product.club} Squad #` : 'Back Silhouette',
-            'Tokyo Std QC & Fabric',
-          ]}
-        />
-      )}
+      {/* 1. PRODUCT MEDIA: High-Fidelity Carousel */}
+      <ProductImageCarousel
+        images={primaryImages}
+        title={product.title}
+        aspectRatioClass="aspect-square"
+        onCardClick={handleCardClick}
+        isParentHovered={isHovered}
+        angleBadgePosition="top-center"
+        paginationBottomClass="top-12 sm:top-14"
+        fallbackImage={verifiedFallbackImage}
+        onAllImagesFailed={() => setHasBrokenMedia(true)}
+        angleLabels={[
+          'Front Studio Cut',
+          product.frontPrint ? `Print: ${product.frontPrint}` : 'Chest Graphic Detail',
+          product.club ? `${product.club} Squad #` : 'Back Silhouette',
+          'Tokyo Std QC & Fabric',
+        ]}
+      />
 
       {/* Top Badges (Revealed smoothly on hover/touch) */}
       <AnimatePresence>

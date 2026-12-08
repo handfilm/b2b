@@ -15,7 +15,10 @@ export interface ProductImageCarouselProps {
   angleBadgePosition?: 'top-right' | 'top-center' | 'top-left' | 'bottom-center';
   paginationBottomClass?: string;
   fallbackImage?: string;
+  onAllImagesFailed?: () => void;
 }
+
+const DEFAULT_ACTIVE_CATALOG_IMAGE = '/300 GSM Ultra-Heavyweight Vintage Boxy Blank Tee.jpg';
 
 export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = ({
   images = [],
@@ -29,14 +32,17 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = ({
   angleBadgePosition = 'top-right',
   paginationBottomClass = 'bottom-2.5',
   fallbackImage,
+  onAllImagesFailed,
 }) => {
-  // Ensure we only have valid images
-  const validImages = (Array.isArray(images) ? images : []).filter((img) =>
+  const safeFallback = (fallbackImage && fallbackImage.trim()) || DEFAULT_ACTIVE_CATALOG_IMAGE;
+  // Ensure we only have valid images, falling back to verified active catalog image
+  const rawValidImages = (Array.isArray(images) ? images : []).filter((img) =>
     Boolean(img && typeof img === 'string' && img.trim())
   );
+  const validImages = rawValidImages.length > 0 ? rawValidImages : [safeFallback];
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(0); // -1 for left, 1 for right
-  const [imageErrorMap, setImageErrorMap] = useState<Record<number, boolean>>({});
+  const [useFallbackImage, setUseFallbackImage] = useState(false);
 
   // Touch tracking for mobile swipe — MUST be declared unconditionally before any early return
   const touchStartX = useRef<number | null>(null);
@@ -84,46 +90,7 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = ({
     [currentIndex, imageCount]
   );
 
-  // Clean initials helper
-  const safeTitle = typeof title === 'string' ? title : 'HANDS & HEAD';
-  const cleanTitle = safeTitle
-    .replace(
-      /^(Bulk Custom Batch|Rapid Turnaround Edition|Premium Export Spec|Eco-Wash Sustainable|Organic Certified Lot|High-Tensile Contract|Private Label Ready)\s*[•·-]\s*/i,
-      ''
-    )
-    .trim();
-  const words = cleanTitle.split(/\s+/).filter((w) => /^[a-zA-Z0-9]/.test(w));
-  const initials =
-    (words.length >= 2
-      ? (words[0].replace(/[^a-zA-Z0-9]/g, '')[0] || '') +
-        (words[1].replace(/[^a-zA-Z0-9]/g, '')[0] || '')
-      : cleanTitle.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2)
-    ).toUpperCase() || 'BD';
 
-  if (validImages.length === 0) {
-    return (
-      <div
-        className={`relative w-full overflow-hidden select-none bg-zinc-950 border border-zinc-800 flex flex-col items-center justify-center p-6 text-center group/fallback ${aspectRatioClass} ${className}`}
-        onClick={onCardClick}
-      >
-        <div
-          className="absolute inset-0 opacity-10 pointer-events-none"
-          style={{
-            backgroundImage: 'radial-gradient(circle at 1px 1px, #71717a 1px, transparent 0)',
-            backgroundSize: '16px 16px',
-          }}
-        />
-        <div className="relative z-10 flex flex-col items-center justify-center space-y-2">
-          <span className="text-red-600 font-mono text-2xl uppercase font-black tracking-widest leading-none">
-            {initials}
-          </span>
-          <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest font-semibold border-t border-zinc-800/80 pt-2 px-2">
-            IMAGE PENDING
-          </span>
-        </div>
-      </div>
-    );
-  }
 
   const defaultAngleLabels = [
     'Front View',
@@ -167,8 +134,9 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = ({
     touchStartY.current = null;
   };
 
-  const currentSrc = validImages[currentIndex] || validImages[0];
-  const isCurrentErrored = imageErrorMap[currentIndex];
+  const currentSrc = useFallbackImage
+    ? safeFallback
+    : validImages[currentIndex] || validImages[0] || safeFallback;
 
   const slideVariants = {
     enter: (dir: number) => ({
@@ -204,48 +172,29 @@ export const ProductImageCarousel: React.FC<ProductImageCarouselProps> = ({
       onTouchEnd={handleTouchEnd}
       onClick={onCardClick}
     >
-      {/* Dark theme skeleton loader to prevent flashes during rapid scrolling */}
-      <div className="absolute inset-0 animate-pulse bg-neutral-900 pointer-events-none" />
-
-      {/* Animated Image Slide or Brutalist Error Fallback */}
-      {isCurrentErrored ? (
-        <div className="absolute inset-0 bg-zinc-950 border border-zinc-800 flex flex-col items-center justify-center p-6 text-center select-none">
-          <div
-            className="absolute inset-0 opacity-10 pointer-events-none"
-            style={{
-              backgroundImage: 'radial-gradient(circle at 1px 1px, #71717a 1px, transparent 0)',
-              backgroundSize: '16px 16px',
-            }}
-          />
-          <div className="relative z-10 flex flex-col items-center justify-center space-y-2">
-            <span className="text-red-600 font-mono text-2xl uppercase font-black tracking-widest leading-none">
-              {initials}
-            </span>
-            <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest font-semibold border-t border-zinc-800/80 pt-2 px-2">
-              IMAGE PENDING
-            </span>
-          </div>
-        </div>
-      ) : (
-        <AnimatePresence initial={false} custom={direction} mode="popLayout">
-          <motion.img
-            key={currentIndex}
-            src={getCatalogImageUrl(currentSrc)}
-            alt={`${title} - ${currentAngleLabel}`}
-            custom={direction}
-            variants={slideVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            onError={() => {
-              setImageErrorMap((prev) => ({ ...prev, [currentIndex]: true }));
-            }}
-            referrerPolicy="no-referrer"
-            loading="lazy"
-            className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none transform-gpu"
-          />
-        </AnimatePresence>
-      )}
+      {/* Animated Image Slide with clean active catalog fallback on error */}
+      <AnimatePresence initial={false} custom={direction} mode="popLayout">
+        <motion.img
+          key={`${currentIndex}-${useFallbackImage ? 'fb' : 'main'}`}
+          src={getCatalogImageUrl(currentSrc)}
+          alt={`${title} - ${currentAngleLabel}`}
+          custom={direction}
+          variants={slideVariants}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          onError={() => {
+            if (!useFallbackImage && currentSrc !== safeFallback) {
+              setUseFallbackImage(true);
+            } else {
+              onAllImagesFailed?.();
+            }
+          }}
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none transform-gpu"
+        />
+      </AnimatePresence>
 
       {/* Persistent Soft Vignette at Top and Bottom */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/25 pointer-events-none" />

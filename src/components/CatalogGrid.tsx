@@ -74,41 +74,21 @@ export const CatalogGrid: React.FC<CatalogGridProps> = ({
     return { rawxProducts: rawx, arutemikaProducts: arutemika };
   }, [products]);
 
-  // Glassmorphic Skeleton Loader (1:1 Square Grid)
+  // Compact Loading Banner (no blank skeleton card boxes)
   if (isLoading && products.length === 0) {
     return (
       <div
-        id="catalog-grid-skeleton-loading"
-        className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5"
+        id="catalog-grid-loading-banner"
+        className={`py-12 text-center space-y-2 rounded-2xl border ${
+          isDark
+            ? 'bg-[#0a0a0a] border-white/10 text-zinc-300'
+            : 'bg-white border-slate-200 text-slate-700'
+        }`}
       >
-        {Array.from({ length: 8 }).map((_, idx) => (
-          <div
-            key={`skeleton-${idx}`}
-            className="relative aspect-square rounded-2xl overflow-hidden bg-[#121212]/50 border border-white/10 backdrop-blur-md animate-pulse p-4 flex flex-col justify-between shadow-xl"
-          >
-            {/* Top Skeleton Badges */}
-            <div className="flex items-center justify-between">
-              <div className="w-16 h-5 rounded-md bg-white/10" />
-              <div className="w-12 h-5 rounded-md bg-[#e11d48]/20" />
-            </div>
-
-            {/* Middle Skeleton Visual Placeholder */}
-            <div className="flex-1 flex items-center justify-center">
-              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/5 flex items-center justify-center">
-                <Layers className="w-6 h-6 text-white/20 animate-spin" style={{ animationDuration: '3s' }} />
-              </div>
-            </div>
-
-            {/* Bottom Skeleton Content Ladder */}
-            <div className="space-y-2 pt-2 border-t border-white/5">
-              <div className="h-3.5 rounded bg-white/15 w-3/4" />
-              <div className="flex items-center justify-between">
-                <div className="h-3 rounded bg-white/10 w-1/3" />
-                <div className="h-4 rounded bg-[#10b981]/20 w-1/4" />
-              </div>
-            </div>
-          </div>
-        ))}
+        <Loader2 className="w-6 h-6 animate-spin text-[#e11d48] mx-auto" />
+        <p className="text-xs font-mono">
+          {isBn ? 'যাচাইকৃত ক্যাটালগ লোড হচ্ছে...' : 'Loading verified export catalog...'}
+        </p>
       </div>
     );
   }

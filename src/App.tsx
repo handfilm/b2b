@@ -19,7 +19,6 @@ import { AuthModal } from './components/AuthModal';
 import { TechPackModal } from './components/TechPackModal';
 import { ComplianceVaultDrawer } from './components/ComplianceVaultDrawer';
 import { AiAssistantModal } from './components/AiAssistantModal';
-import { EcosystemGridSection } from './components/EcosystemGridSection';
 import { FloatingRightDock } from './components/FloatingRightDock';
 import { Footer } from './components/Footer';
 import { NexosSyncProvider, useNexosSync } from './context/NexosSyncContext';
@@ -1053,11 +1052,20 @@ const AppContent: React.FC = () => {
             theme={theme}
           />
 
-          {/* 1.75 HIGH-CONVERSION UNIFIED B2B WINGS HERO & TRUST GUARANTEES */}
+          {/* 1.75 HIGH-CONVERSION 3-ROW B2B SEO EDITORIAL SHOWCASE */}
           {persona === 'buyer' && activeView === 'products' && !searchQuery && !supplierFilter && (
             <UnifiedWingsOverviewStrip
               onNavigate={navigate}
               onOpenRfq={() => setIsRfqModalOpen(true)}
+              onOpenSuppliers={() => {
+                setActiveView('suppliers');
+                setActiveHeroTab('suppliers');
+              }}
+              onOpenAiAssistant={() => handleOpenAiAssistant()}
+              onFilterDivision={(slug) => {
+                setSelectedDivision(slug);
+                setSelectedDomainSource('all');
+              }}
               theme={theme}
             />
           )}
@@ -1127,7 +1135,7 @@ const AppContent: React.FC = () => {
         className="w-full max-w-[1720px] mx-auto px-3 sm:px-4 md:px-6 lg:px-8 xl:px-10 py-4 flex-1 lg:pb-8"
         style={{
           paddingBottom: isMobileScreen
-            ? `calc(${mobileDockHeight}px + env(safe-area-inset-bottom, 0px) + 1.75rem)`
+            ? `calc(${mobileDockHeight}px + env(safe-area-inset-bottom, 0px) + 5.25rem)`
             : undefined,
         }}
       >
@@ -1169,20 +1177,6 @@ const AppContent: React.FC = () => {
             {/* View 1: 4. UNLIMITED PRODUCTS GRID LOADING THROUGH SCROLLING */}
             {activeView === 'products' && (
               <div className="space-y-4">
-                {/* 1 x 4 SQUARE GRID: 12 Master Portals with Dynamic Hover Effects and Direct Website Links */}
-                {persona === 'buyer' && !supplierFilter && !searchQuery && (
-                  <EcosystemGridSection
-                    onSelectDivision={(slug) => {
-                      setSelectedDivision(slug);
-                      setSelectedDomainSource('all');
-                    }}
-                    onNavigate={navigate}
-                    selectedDivision={selectedDivision}
-                    onOpenAiAssistant={() => handleOpenAiAssistant()}
-                    theme={theme}
-                  />
-                )}
-
                 {/* Control Bar: Source Domains, Sort By & Product Count */}
                 <div
                   className={`rounded-2xl border p-3 shadow-xs flex flex-col gap-3 relative z-30 ${

@@ -2,7 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import {
   Shirt,
   Shield,
-  Wrench,
+  ShoppingBag,
   MessageCircle,
   Package,
 } from 'lucide-react';
@@ -134,18 +134,18 @@ export const MobileHighTechDock: React.FC<MobileHighTechDockProps> = ({
           </span>
         </a>
 
-        {/* 4. Hardware Wing */}
+        {/* 4. Leather Bags Wing */}
         <button
           type="button"
-          onClick={() => goWing('/hardware')}
+          onClick={() => goWing('/leather')}
           className={`flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all cursor-pointer ${
-            activeWing === 'hardware'
-              ? 'text-[#E2C275] font-black bg-[#C9A24B]/15'
+            activeWing === 'leather'
+              ? 'text-[#10b981] font-black bg-[#10b981]/15'
               : 'text-zinc-400 hover:text-white'
           }`}
         >
-          <Wrench className="w-4 h-4 mb-0.5" />
-          <span className="text-[10px] tracking-tight">316L</span>
+          <ShoppingBag className="w-4 h-4 mb-0.5" />
+          <span className="text-[10px] tracking-tight">Bags</span>
         </button>
 
         {/* 5. Swatch Kit (3-4d DHL Express) */}
