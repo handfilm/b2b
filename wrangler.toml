@@ -5,7 +5,7 @@
 #   - workers/agent-swarm-webhook.ts   (Gemini 2.5 Flash Gatekeeper + D1 Matcher)
 #   - workers/catalog-endpoint.ts      (M2M GEO /catalog.json Endpoint)
 
-name = "handsandhead-b2b-feed-router"
+name = "b2b"
 main = "workers/b2b-feed-router.ts"
 compatibility_date = "2026-01-01"
 
@@ -15,7 +15,7 @@ crons = ["0 */24 * * *"]
 [[d1_databases]]
 binding = "B2B_D1"
 database_name = "handsandhead_b2b_d1"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "33eff338-5e07-4fcc-9994-ee2097ee0e4c"
 
 [[r2_buckets]]
 binding = "MEDIA_R2"
