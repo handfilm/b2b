@@ -17,9 +17,6 @@ binding = "B2B_D1"
 database_name = "handsandhead_b2b_d1"
 database_id = "33eff338-5e07-4fcc-9994-ee2097ee0e4c"
 
-[[r2_buckets]]
-binding = "MEDIA_R2"
-bucket_name = "b2b"
 
 [vars]
 PROD_ADMIN_ORIGIN = "https://admin.handsandhead.com"
